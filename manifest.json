@@ -1,38 +1,45 @@
 {
+  "id": "./",
   "name": "SomniaScheds",
   "short_name": "Scheds",
-  "description": "A private, offline-first digital scheduler and cozy AI-assisted planning room in SomniaScapes.",
-  "start_url": "./index.html",
+  "description": "A private personal planner in a customizable ambient sanctuary.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "background_color": "#090e0c",
+  "theme_color": "#090e0c",
   "orientation": "any",
-  "background_color": "#020204",
-  "theme_color": "#020204",
-  "categories": [
-    "productivity",
-    "lifestyle",
-    "utilities"
-  ],
+  "lang": "en",
   "icons": [
     {
-      "src": "./librarian1.png",
+      "src": "icon1.0-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "./librarian1.png",
+      "src": "icon1.0.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon1.0-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
     {
-      "name": "Open Planner",
-      "short_name": "Planner",
-      "description": "Open the SomniaScheds planner.",
-      "url": "./index.html#planner"
+      "name": "Open planner",
+      "url": "./#planner",
+      "icons": [
+        {
+          "src": "icon1.0-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }
