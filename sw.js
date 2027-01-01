@@ -158,3 +158,4 @@ self.addEventListener('message',event=>{
   if(data.type==='PACK_STATUS')event.waitUntil(getPackStatus().then(s=>send({type:'PACK_STATUS',...s})).catch(()=>send({type:'PACK_ERROR'})));
   if(data.type==='DOWNLOAD_PACK')event.waitUntil(downloadPack(send).catch(()=>send({type:'PACK_ERROR'})));
 });
+ 
