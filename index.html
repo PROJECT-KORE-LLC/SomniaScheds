@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' https://api.open-meteo.com blob: data:; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
-    <meta name="chronarium-build" content="standalone-pwa-block-02c">
+    <meta name="chronarium-build" content="standalone-pwa-block-03">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="A private planner with customizable ambience, calendar and task log.">
     <meta name="theme-color" content="#090e0c">
-    <link rel="manifest" href="./manifest.json?v=02c">
+    <link rel="manifest" href="./manifest.json?v=03">
     <link rel="icon" type="image/png" sizes="48x48" href="./icon1.0-48.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./icon1.0-180.png">
     <meta name="apple-mobile-web-app-title" content="Scheds">
-    <meta name="somniascheds-build" content="standalone-pwa-block-02c">
+    <meta name="somniascheds-build" content="standalone-pwa-block-03">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>SomniaScheds | The Chronarium</title>
@@ -1761,7 +1761,12 @@
                 <h4 class="section-title">Widgets</h4>
                 <label class="display-setting"><span>Clock and date</span><input type="checkbox" id="show-clock" checked onchange="setWidgetVisibility('clock',this.checked)"></label>
                 <label class="display-setting"><span>Local weather</span><input type="checkbox" id="show-weather" checked onchange="setWidgetVisibility('weather',this.checked)"></label>
-                <h4 class="section-title">Planner backup</h4><p class="display-note">Export your calendar and tasks from Planner. Keep a copy outside this browser.</p>
+                <h4 class="section-title">Sanctuary backup</h4>
+                <button type="button" class="toy-btn" id="sanctuary-export" onclick="exportSanctuary()">Back up sanctuary</button>
+                <button type="button" class="toy-btn" id="sanctuary-restore" onclick="document.getElementById('sanctuary-restore-file').click()">Restore sanctuary</button>
+                <input id="sanctuary-restore-file" type="file" accept=".somnia,application/octet-stream" hidden onchange="restoreSanctuary(this)">
+                <p id="sanctuary-backup-status" class="display-note" role="status"></p>
+                <p class="display-note">One private file for your planner, categories, uploaded artwork and audio, presets and room settings. Not encrypted. Restore merges saved items and applies the backup’s room preferences. Planner-only JSON export is still available in Planner.</p>
                 <h4 class="section-title">Privacy</h4>
                 <p class="display-note">Scheds stores your calendar, tasks and uploads in this browser. No account, analytics or AI service. Weather requests share approximate coordinates with Open-Meteo only when you tap the weather card.</p>
                 <h4 class="section-title">Install &amp; offline</h4>
@@ -1784,7 +1789,7 @@
             <div id="tab-protips" class="tab-content">
                 <button class="toy-btn" onclick="switchTab('tab-display')">Back to display</button>
                 <ul style="font-size:.9rem;color:var(--text-muted);line-height:1.65;padding-left:20px">
-                    <li><strong>Journal:</strong> Open Journal to write and attach images. Export regularly; clearing browser data can erase entries. The current export includes saved text and retrievable image attachments. Keep a copy outside the browser.</li>
+                    <li><strong>Planner:</strong> Open Planner to schedule events and track tasks. Use Display → Back up sanctuary to save your planner and room together. Keep a private copy outside the browser.</li>
                     <li><strong>Ambience:</strong> Open Audio to mix sounds and stop playback. Select a preset, upload a Canvas or adjust Effects to personalize the room.</li>
                     <li><strong>Timer:</strong> Set a focus period in Timer. The countdown continues while the planner is open.</li>
                     <li><strong>Display:</strong> Display contains Full screen and Cloak controls. Cloak hides controls; click the scene or press Escape to restore them.</li>
@@ -1855,6 +1860,8 @@
       </div>
     </section>
 </div>
+
+    <div id="sanctuary-progress" class="sanctuary-progress" hidden role="status" aria-live="polite" tabindex="-1" onclick="event.stopPropagation()"><div class="sanctuary-progress-card"><span aria-hidden="true">✧</span><p id="sanctuary-progress-text">Preparing sanctuary backup…</p><p>Keep Scheds open while this finishes.</p></div></div>
 
     <aside id="cp-reminder-banner" class="cp-reminder-banner" role="status" aria-live="polite" onclick="event.stopPropagation()" hidden><div><strong>Chronarium reminder</strong><p id="cp-reminder-text"></p></div><button type="button" onclick="acknowledgeReminder(true)">View</button><button type="button" onclick="acknowledgeReminder(false)" aria-label="Dismiss reminder">×</button></aside>
 
@@ -3164,7 +3171,7 @@ function reminderCandidates(now){
 }
 function checkPlannerReminders(){
  const banner=cp('cp-reminder-banner');if(!banner||!plannerReady)return;
- if(document.hidden||document.body.classList.contains('cloaked')||document.getElementById('somnia-dialog')?.classList.contains('active')){banner.hidden=true;return;}
+ if(sanctuaryBusy||document.hidden||document.body.classList.contains('cloaked')||document.getElementById('somnia-dialog')?.classList.contains('active')){banner.hidden=true;return;}
  reminderAckRead();const options=reminderCandidates(new Date()).filter(r=>!acknowledgedReminders[r.key]);
  const next=options.find(r=>r.key===activePlannerReminder?.key)||options[0];activePlannerReminder=next||null;if(!next){banner.hidden=true;return;}
  if(banner.hidden||banner.dataset.reminderKey!==next.key){banner.dataset.reminderKey=next.key;cp('cp-reminder-text').textContent=next.e.title+' · '+plannerLabel(next.date,{weekday:'short',month:'short',day:'numeric'})+' at '+eventTime(next.e);banner.hidden=false;}
@@ -3480,6 +3487,225 @@ function sanitizeMix(list){
 function sanitizePreset(p){
     return {...sanitizeVisualState(p),name:typeof p?.name==='string'?p.name.slice(0,200):'Restored atmosphere',isPermanent:p?.isPermanent===true,bgKey:safeBackgroundKey(p?.bgKey),audio:sanitizeMix(p?.audio)};
 }
+/* BLOCK 03 — complete local Chronarium backup, distinct from the Scribes format.
+   Raw media Blob slices avoid base64 expansion. Records, category metadata and
+   media are merged in one IndexedDB transaction; preferences follow separately. */
+let sanctuaryBusy=false;
+const SCHEDS_BACKUP_MAGIC='SOMNIASCHEDS-BACKUP-1\n',SCHEDS_BACKUP_FORMAT='SomniaScheds Sanctuary';
+const SCHEDS_HEADER_LIMIT=16*1024*1024,SCHEDS_MEDIA_LIMIT=5000;
+const SCHEDS_PREFS=['scheds_active_state','scheds_active_bg_key','scheds_active_preset_label','scheds_master_volume','scheds_low_gpu','scheds_show_clock','scheds_show_weather','scheds_resume_mix'];
+const schedEncoder=new TextEncoder(),schedDecoder=new TextDecoder('utf-8',{fatal:true});
+function backupStatus(text){document.getElementById('sanctuary-backup-status').textContent=text;document.getElementById('sanctuary-progress-text').textContent=text;}
+let backupPreviousInert=false;
+function setSanctuaryBusy(busy){
+ sanctuaryBusy=busy;const ui=document.getElementById('ui-wrapper'),progress=document.getElementById('sanctuary-progress');
+ if(busy){backupPreviousInert=ui.inert;ui.inert=true;plannerLock(true);progress.hidden=false;progress.focus();}
+ else{progress.hidden=true;ui.inert=backupPreviousInert;plannerLock(false);}
+ document.getElementById('sanctuary-export').disabled=busy;document.getElementById('sanctuary-restore').disabled=busy;
+}
+async function backupAllowed(){
+ if(sanctuaryBusy||plannerBusy||mediaWriteBusy)return false;
+ if(plannerHasDraft()){await somniaAlert('Save your planner first','Save or discard any open event, task or category draft before using a complete backup.');return false;}
+ if(vaultReadError){await somniaAlert('Storage needs attention','Saved presets could not be read safely. Do not clear browser data; keep your existing backup files.');return false;}
+ return true;
+}
+function backupReadPresets(raw){
+ const presets=JSON.parse(raw||'[]');if(!Array.isArray(presets)||presets.length>20000||presets.some(p=>!p||typeof p.name!=='string'))throw Error('Saved presets could not be read safely.');return presets;
+}
+function sanitizeSchedsPreferences(prefs){
+ if(!prefs||typeof prefs!=='object'||Array.isArray(prefs))throw Error('Invalid atmosphere settings.');
+ const out={};
+ for(const k of SCHEDS_PREFS){
+  if(!Object.hasOwn(prefs,k))continue;const v=prefs[k];if(v===null){out[k]=null;continue;}
+  if(typeof v!=='string')throw Error('Invalid saved preference.');
+  if(k==='scheds_active_state'){const state=JSON.parse(v);if(!state||typeof state!=='object'||Array.isArray(state))throw Error('Invalid atmosphere state.');out[k]=JSON.stringify(sanitizeVisualState(state));}
+  else if(k==='scheds_active_bg_key'){out[k]=safeBackgroundKey(v);}
+  else if(k==='scheds_active_preset_label'){out[k]=v.slice(0,200);}
+  else if(k==='scheds_master_volume'){out[k]=String(bounded(v,0,1,.7));}
+  else if(k==='scheds_resume_mix'){const mix=JSON.parse(v);if(!Array.isArray(mix))throw Error('Invalid audio mix.');out[k]=JSON.stringify(sanitizeMix(mix));}
+  else if(v==='0'||v==='1')out[k]=v;else throw Error('Invalid display setting.');
+ }
+ return out;
+}
+function preferenceSnapshot(){return new Map(['schedsVault',...SCHEDS_PREFS].map(k=>[k,localStorage.getItem(k)]));}
+function prefsUnchanged(before){for(const [k,v] of before)if(localStorage.getItem(k)!==v)return false;return true;}
+function captureBackupPrefs(before){
+ const v=Object.fromEntries(SCHEDS_PREFS.map(k=>[k,before.get(k)]));
+ // Include the real opening-room defaults even when nobody has adjusted a slider.
+ if(v.scheds_active_state===null){
+  const css=getComputedStyle(document.documentElement);
+  const cssValue=k=>css.getPropertyValue(k).trim();
+  v.scheds_active_state=JSON.stringify({bodyClass:document.documentElement.className,glowClass:document.getElementById('glow-layer').className,particleType:window.particleType,particleCount:window.particleCount,vars:{
+   speed:cssValue('--anim-speed'),opac:cssValue('--glow-opac'),bright:cssValue('--bg-bright'),zoom:cssValue('--bg-zoom'),pColor:getVisualColor('--particle-color','var(--primary)'),gColor:getVisualColor('--glow-color','var(--primary-glow)'),glowSize:cssValue('--glow-size'),particleSize:cssValue('--particle-size'),pOpacity:cssValue('--particle-opacity')}});
+ }
+ if(v.scheds_master_volume===null)v.scheds_master_volume=document.getElementById('master-gain-slider').value;
+ if(v.scheds_show_clock===null)v.scheds_show_clock=document.getElementById('show-clock').checked?'1':'0';
+ if(v.scheds_show_weather===null)v.scheds_show_weather=document.getElementById('show-weather').checked?'1':'0';
+ // If no explicit low-GPU preference is stored, retain auto-detection on the destination.
+ if(v.scheds_resume_mix===null)v.scheds_resume_mix='[]';
+ return sanitizeSchedsPreferences(v);
+}
+async function backupDatabaseSnapshot(){
+ const db=await dbPromise;return new Promise((resolve,reject)=>{
+  const tx=db.transaction(['events','todos','media'],'readonly'),media=tx.objectStore('media');
+  const events=tx.objectStore('events').getAll(),todos=tx.objectStore('todos').getAll(),keys=media.getAllKeys(),values=media.getAll();
+  tx.oncomplete=()=>{const map=new Map(keys.result.map((k,i)=>[k,values.result[i]]));resolve({events:events.result,todos:todos.result,categories:map.get(CATEGORY_KEY),media:map});};
+  tx.onabort=tx.onerror=()=>reject(tx.error||Error('Could not read saved planner data.'));
+ });
+}
+function buildSchedsBackup(header,blobs){
+ const bytes=schedEncoder.encode(JSON.stringify(header));if(!bytes.length||bytes.length>SCHEDS_HEADER_LIMIT)throw Error('Backup metadata exceeds 16 MB.');
+ const length=new Uint8Array(4);new DataView(length.buffer).setUint32(0,bytes.length,false);
+ return new Blob([schedEncoder.encode(SCHEDS_BACKUP_MAGIC),length,bytes,...blobs],{type:'application/octet-stream'});
+}
+async function parseSchedsBackup(file){
+ const magic=schedEncoder.encode(SCHEDS_BACKUP_MAGIC),prefixSize=magic.length+4;
+ if(!file||file.size<prefixSize)throw Error('Not a SomniaScheds sanctuary backup.');
+ const prefix=new Uint8Array(await file.slice(0,prefixSize).arrayBuffer());
+ if(schedDecoder.decode(prefix.slice(0,magic.length))!==SCHEDS_BACKUP_MAGIC)throw Error('Wrong file type. Choose a SomniaScheds sanctuary backup, not a Scribes or planner-only file.');
+ const size=new DataView(prefix.buffer).getUint32(magic.length,false);
+ if(!size||size>SCHEDS_HEADER_LIMIT||prefixSize+size>file.size)throw Error('Invalid backup header.');
+ const h=JSON.parse(schedDecoder.decode(await file.slice(prefixSize,prefixSize+size).arrayBuffer()));
+ if(!h||h.format!==SCHEDS_BACKUP_FORMAT||h.version!==1||!Array.isArray(h.presets)||h.presets.length>20000||h.presets.some(p=>!p||typeof p.name!=='string')||!Array.isArray(h.media)||h.media.length>SCHEDS_MEDIA_LIMIT)throw Error('Unsupported sanctuary backup.');
+ if(!Number.isInteger(h.missingMedia)||h.missingMedia<0)throw Error('Invalid backup metadata.');
+ const planner=validatePlannerPack(h.planner),presets=h.presets.map(sanitizePreset),settings=sanitizeSchedsPreferences(h.settings);
+ const seen=new Set(),media=[];let offset=prefixSize+size;
+ for(const item of h.media){
+  if(!item||!mediaTypeAllowed(item.key,item.type)||seen.has(item.key)||!Number.isSafeInteger(item.size)||item.size<=0||item.size>file.size-offset||typeof item.name!=='string')throw Error('Invalid uploaded media record.');
+  seen.add(item.key);media.push({key:item.key,name:item.name.slice(0,200),blob:file.slice(offset,offset+item.size,item.type)});offset+=item.size;
+ }
+ if(offset!==file.size)throw Error('Backup file size mismatch.');
+ return {planner,presets,settings,media,missingMedia:h.missingMedia};
+}
+function referencedMedia(presets,settings){
+ const mix=settings.scheds_resume_mix?JSON.parse(settings.scheds_resume_mix):[];
+ return [...presets.flatMap(p=>[p.bgKey,...p.audio.map(a=>a.id)]),settings.scheds_active_bg_key,...mix.map(a=>a.id)].filter(k=>mediaKeyValid(k));
+}
+async function exportSanctuary(){
+ if(!await backupAllowed())return;setSanctuaryBusy(true);backupStatus('Collecting your sanctuary…');let message='',ok=false;
+ try{
+  const before=preferenceSnapshot(),settings=captureBackupPrefs(before),presets=backupReadPresets(before.get('schedsVault')).map(sanitizePreset);
+  const snapshot=await backupDatabaseSnapshot(),planner={type:'somnia_planner',version:2,...validatePlannerPack({type:'somnia_planner',version:2,events:snapshot.events,todos:snapshot.todos,categories:snapshot.categories})};
+  const all=[...snapshot.media].filter(([k])=>mediaKeyValid(k));if(all.length>SCHEDS_MEDIA_LIMIT)throw Error('More than 5,000 uploaded media files; export planner-only data separately.');
+  const media=[],blobs=[],missing=new Set();
+  for(let i=0;i<all.length;i++){
+   const [key,blob]=all[i];backupStatus('Collecting uploaded files '+(i+1)+' / '+all.length);
+   if(!(blob instanceof Blob)||!blob.size||!mediaTypeAllowed(key,blob.type)){missing.add(key);continue;}
+   const nameKey='scheds_name_'+key,name=localStorage.getItem(nameKey);before.set(nameKey,name);
+   media.push({key,type:blob.type,size:blob.size,name:(name||'').slice(0,200)});blobs.push(blob);
+  }
+  const have=new Set(media.map(m=>m.key));for(const key of referencedMedia(presets,settings))if(!have.has(key))missing.add(key);
+  if(!prefsUnchanged(before))throw Error('Another window changed the saved atmosphere. Close other Scheds windows and retry.');
+  const header={format:SCHEDS_BACKUP_FORMAT,version:1,createdAt:new Date().toISOString(),missingMedia:missing.size,planner,presets,settings,media};
+  const blob=buildSchedsBackup(header,blobs),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SomniaScheds-Sanctuary-'+plannerDateKey(new Date())+'.somnia';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  backupStatus('Backup ready — '+planner.events.length+' events, '+planner.todos.length+' tasks, '+media.length+' uploaded files.');ok=true;
+  message='Your browser has been asked to save the complete backup. Keep the .somnia file somewhere private; it is not encrypted.'+(missing.size?' WARNING: '+missing.size+' uploaded or referenced files were unavailable. Available data is included; keep earlier backups too.':'');
+ }catch(e){backupStatus('Backup not created. Existing data is unchanged.');message=(e?.message||'Unable to create the backup.')+' No existing data was changed.';}
+ finally{setSanctuaryBusy(false);}
+ await somniaAlert(ok?'Sanctuary backup':'Backup not completed',message);
+}
+async function backupBlobsMatch(a,b){
+ if(!(a instanceof Blob)||a.size!==b.size||a.type!==b.type)return false;
+ const step=1024*1024;
+ for(let at=0;at<a.size;at+=step){const x=new Uint8Array(await a.slice(at,at+step).arrayBuffer()),y=new Uint8Array(await b.slice(at,at+step).arrayBuffer());if(x.some((v,i)=>v!==y[i]))return false;}
+ return true;
+}
+async function planBackupMedia(pack,existing,before){
+ const used=new Map(existing),mapping=new Map(),added=[],reused=[],names=new Map();
+ for(let i=0;i<pack.media.length;i++){
+  const item=pack.media[i];backupStatus('Checking uploaded files '+(i+1)+' / '+pack.media.length);
+  let key=item.key,n=0;
+  // Deterministic conflict names prevent duplicate media when restoring the same backup again.
+  // Actual byte comparison is required, not just equal size/type or matching filename.
+  while(used.has(key)){
+   const old=used.get(key);if(await backupBlobsMatch(old,item.blob))break;
+   key=item.key.slice(0,item.key.indexOf('_')+1)+'restore_'+item.key.slice(item.key.indexOf('_')+1,112)+'_'+(++n);
+   if(n>SCHEDS_MEDIA_LIMIT)throw Error('Too many conflicting media keys.');
+  }
+  mapping.set(item.key,key);
+  if(!used.has(key)){used.set(key,item.blob);added.push({...item,key});}
+  else if(existing.has(key))reused.push({key,blob:existing.get(key)});
+  const nameKey='scheds_name_'+key;if(!before.has(nameKey))before.set(nameKey,localStorage.getItem(nameKey));
+  if(item.name&&before.get(nameKey)===null&&!names.has(nameKey))names.set(nameKey,item.name);
+ }
+ return {mapping,added,reused,names};
+}
+function remapBackupAppearance(pack,mapping){
+ const remap=key=>mediaKeyValid(key)?mapping.get(key)||null:key;
+ const mix=list=>list.map(a=>({id:remap(a.id),vol:a.vol})).filter(a=>a.id);
+ const presets=pack.presets.map(p=>({...p,bgKey:remap(p.bgKey),audio:mix(p.audio)}));
+ const settings={...pack.settings};
+ if(Object.hasOwn(settings,'scheds_active_bg_key'))settings.scheds_active_bg_key=remap(settings.scheds_active_bg_key);
+ if(settings.scheds_resume_mix!==null&&settings.scheds_resume_mix!==undefined)settings.scheds_resume_mix=JSON.stringify(mix(JSON.parse(settings.scheds_resume_mix)));
+ return {presets,settings};
+}
+function mergeBackupPresets(existing,incoming){
+ const result=existing.slice(),seen=new Set(existing.map(p=>JSON.stringify(sanitizePreset(p))));
+ for(const p of incoming){const fingerprint=JSON.stringify(p);if((p.isPermanent&&result.some(x=>x.isPermanent))||seen.has(fingerprint))continue;result.push(p);seen.add(fingerprint);}
+ return result;
+}
+async function commitBackupDatabase(planner,mediaPlan){
+ const db=await dbPromise;
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(['events','todos','media'],'readwrite'),es=tx.objectStore('events'),ts=tx.objectStore('todos'),ms=tx.objectStore('media');
+  const eq=es.getAll(),tq=ts.getAll(),cq=ms.get(CATEGORY_KEY),checks=mediaPlan.reused.map(item=>({item,request:ms.get(item.key)}));
+  let pending=3+checks.length,why='Database restore failed; the transaction was rolled back.',counts={events:0,tasks:0,categories:0,media:mediaPlan.added.length};
+  tx.oncomplete=()=>resolve(counts);tx.onabort=tx.onerror=()=>reject(Error(why));
+  function ready(){if(--pending)return;try{
+    // A reused key must still exist. Uploads and restores use add/unique keys, not replacement.
+    for(const {item,request} of checks){const value=request.result;if(!(value instanceof Blob)||value.size!==item.blob.size||value.type!==item.blob.type)throw Error('An uploaded file changed in another window. Please retry.');}
+    const previous=validateCategories(cq.result,true),merged=mergeCategories(previous,planner.categories);
+    const remap=r=>r.tag?{...r,tag:merged.map.get(r.tag)||r.tag}:r;
+    const events=mergeRows(eq.result,planner.events.map(remap),normalizeEvent),tasks=mergeRows(tq.result,planner.todos.map(remap),normalizeTask);
+    for(const e of events)es.add(e);for(const t of tasks)ts.add(t);for(const item of mediaPlan.added)ms.add(item.blob,item.key);
+    counts={events:events.length,tasks:tasks.length,categories:merged.categories.length-previous.length,media:mediaPlan.added.length};
+    if(counts.categories)ms.put(merged.categories,CATEGORY_KEY);
+  }catch(e){why=e.message;tx.abort();}}
+  eq.onsuccess=ready;tq.onsuccess=ready;cq.onsuccess=ready;for(const {request} of checks)request.onsuccess=ready;
+ });
+}
+function writeSchedsBackupPrefs(updates,before){
+ const touched=[];
+ if(!prefsUnchanged(before))throw Error('Another Scheds window changed preferences. Existing appearance settings were not overwritten.');
+ try{
+  for(const [key,value] of updates){if(value===before.get(key))continue;if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);touched.push(key);}
+ }catch(e){
+  // Roll back only our own changes. Do not overwrite simultaneous edits by another window.
+  let failed=false;
+  for(const key of touched.filter(k=>before.get(k)===null)){try{if(localStorage.getItem(key)===updates.get(key))localStorage.removeItem(key);else failed=true;}catch(err){failed=true;}}
+  for(const key of touched.filter(k=>before.get(k)!==null).reverse()){try{if(localStorage.getItem(key)===updates.get(key))localStorage.setItem(key,before.get(key));else failed=true;}catch(err){failed=true;}}
+  const err=Error(failed?'Some preferences could not be rolled back; keep both backups.':'Appearance settings could not be saved; the previous preferences were restored.');throw err;
+ }
+}
+async function restoreSanctuary(input){
+ const file=input.files?.[0];input.value='';if(!file||!await backupAllowed())return;
+ if(!await somniaConfirm('Restore Chronarium?','This adds appointments, tasks, categories, presets and uploaded media. Conflicting records are kept separately. It then applies the backup’s atmosphere and display preferences. Back up this device first and close other Scheds windows. Use only a trusted backup.','RESTORE'))return;
+ if(!await backupAllowed())return;
+ setSanctuaryBusy(true);backupStatus('Validating sanctuary backup…');
+ let committed=false,complete=false,counts=null,message='';
+ try{
+  const pack=await parseSchedsBackup(file),before=preferenceSnapshot(),presets=backupReadPresets(before.get('schedsVault'));
+  const snapshot=await backupDatabaseSnapshot(),mediaPlan=await planBackupMedia(pack,snapshot.media,before);
+  const restored=remapBackupAppearance(pack,mediaPlan.mapping),nextPresets=mergeBackupPresets(presets,restored.presets);
+  const updates=new Map([['schedsVault',JSON.stringify(nextPresets)],...Object.entries(restored.settings),...mediaPlan.names]);
+  if(!prefsUnchanged(before))throw Error('Another Scheds window changed the saved atmosphere. Close it and retry.');
+  backupStatus('Saving planner and uploaded media…');counts=await commitBackupDatabase(pack.planner,mediaPlan);committed=true;
+  // Preferences are in localStorage, not in IndexedDB. Commit planner/media first,
+  // then apply preferences without removing any existing record. If it fails,
+  // report a partial restore instead of deleting useful data.
+  backupStatus('Applying saved atmosphere…');writeSchedsBackupPrefs(updates,before);
+  savedVault=nextPresets;vaultBaseline=localStorage.getItem('schedsVault');complete=true;
+  backupStatus('Sanctuary restored. Reload to apply the room.');
+  const lost=new Set(referencedMedia(pack.presets,pack.settings).filter(k=>!mediaPlan.mapping.has(k)));
+  message='Added '+counts.events+' events, '+counts.tasks+' tasks, '+counts.categories+' categories, '+(nextPresets.length-presets.length)+' presets and '+counts.media+' uploaded files. Existing items were retained. Reload to apply the restored scene.'+(pack.missingMedia||lost.size?' WARNING: some media was unavailable in this backup; the remaining items were restored.':'');
+ }catch(e){
+  if(committed){backupStatus('Planner and media restored; appearance needs attention.');message='Planner records and uploaded media were added safely, but the appearance step did not finish. '+(e?.message||'Keep your backup and try again.')+' Reload to refresh the saved data. You can retry the same backup without duplicating unchanged records.';}
+  else{backupStatus('Restore not completed.');message=(e?.message||'Invalid backup or storage unavailable.')+' Existing saved records were not removed. Keep both backup files.';}
+ }finally{setSanctuaryBusy(false);}
+ await somniaAlert(complete?'Sanctuary restored':committed?'Partial restore':'Restore not completed',message);
+ if(committed)location.reload();
+}
+
 // Explicit playback after launch instead of attempting browser-blocked autoplay.
 function rememberMix(){
     try{const list=Object.values(activeAudio).map(t=>({id:t.id,vol:t.vol}));localStorage.setItem('scheds_resume_mix',JSON.stringify(list));updateResumeMixButton();}catch(e){}
@@ -3770,7 +3996,7 @@ window.addEventListener('DOMContentLoaded', function () {
             }
         });
         document.addEventListener('keydown',event=>{
-            if(event.key!=='Escape')return;
+            if(event.key!=='Escape'||sanctuaryBusy)return;
             if(document.body.classList.contains('cloaked')){restoreUI();return;}
             if(document.getElementById('somnia-dialog').classList.contains('active'))return;
             if(document.getElementById('lightbox-modal').classList.contains('active')){toggleModal('lightbox-modal');return;}
@@ -4190,6 +4416,14 @@ body.low-gpu #glow-layer {filter:none!important}
 
 </script>
 <style>
+</style>
+<style>
+#sanctuary-progress[hidden]{display:none!important}
+.sanctuary-progress{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:18px;background:#05090bbd;backdrop-filter:blur(7px)}
+.sanctuary-progress-card{width:min(390px,100%);padding:25px;text-align:center;border:1px solid var(--frame-line);border-radius:16px;background:#141e19ef;color:var(--frame-text);font:15px/1.55 Georgia,serif;box-shadow:0 20px 50px #0008}
+.sanctuary-progress-card span{font:30px Georgia,serif;color:var(--frame-gold)}
+#sanctuary-backup-status:empty{display:none}
+body.low-gpu .sanctuary-progress{backdrop-filter:none}
 </style>
 </body>
 </html>
