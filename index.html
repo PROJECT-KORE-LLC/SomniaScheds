@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' https://api.open-meteo.com blob: data:; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
-    <meta name="chronarium-build" content="standalone-pwa-block-02">
+    <meta name="chronarium-build" content="standalone-pwa-block-02b">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="A private planner with customizable ambience, calendar and task log.">
     <meta name="theme-color" content="#090e0c">
@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" sizes="48x48" href="./icon1.0-48.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./icon1.0-180.png">
     <meta name="apple-mobile-web-app-title" content="Scheds">
-    <meta name="somniascheds-build" content="standalone-pwa-block-02">
+    <meta name="somniascheds-build" content="standalone-pwa-block-02b">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>SomniaScheds | The Chronarium</title>
@@ -1821,7 +1821,7 @@
             <h4 id="cp-form-title">New event</h4>
             <label>Title<input id="cp-event-title" required maxlength="160" placeholder="Appointment, reminder, plan…" oninput="plannerDirty=true"></label>
             <div class="cp-fields"><label>Date<input id="cp-event-date" type="date" required oninput="plannerDirty=true"></label><label>Time (optional)<input id="cp-event-time" type="time" oninput="updateEventOptions()"></label></div>
-            <label>Category<select id="cp-event-tag" onchange="plannerDirty=true"><option value="personal">Personal</option><option value="family">Family</option><option value="work">Work</option><option value="health">Health</option><option value="medical">Medical</option><option value="gym">Movement</option><option value="bills">Bills</option><option value="school">School</option><option value="other">Other</option></select></label>
+            <div class="cp-color-field"><label for="cp-event-tag">Category / color</label><div class="cp-color-picker"><span id="cp-event-swatch" class="cp-color-swatch" aria-hidden="true"></span><select id="cp-event-tag" onchange="plannerDirty=true;updateCategorySwatches()"><option value="personal">Personal</option></select></div></div>
             <label>Repeat<select id="cp-repeat-unit" onchange="updateEventOptions()"><option value="none">Does not repeat</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="year">Yearly</option></select></label>
             <div id="cp-repeat-fields" class="cp-fields" hidden><label>Every (interval)<input type="number" id="cp-repeat-interval" min="1" max="365" step="1" value="1" oninput="plannerDirty=true"></label><label>Ends on (optional)<input type="date" id="cp-repeat-until" oninput="plannerDirty=true"></label></div>
             <label>Reminder<select id="cp-event-reminder" onchange="plannerDirty=true"><option value="none">None</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select><small>For timed events. Silent reminders appear while Scheds is open and visible.</small></label>
@@ -1835,12 +1835,13 @@
             <label class="cp-task-filter"><span>Show</span><select id="cp-task-scope" onchange="setTaskScope(this.value)"><option value="all">All tasks</option><option value="day">For selected day</option></select></label>
             <form id="cp-task-form" class="cp-task-form" onsubmit="event.preventDefault();addPlannerTask()">
               <p id="cp-task-edit-note" class="cp-help" hidden>Edit or choose another day.</p>
-              <div class="cp-task-add"><input id="cp-task-title" maxlength="180" aria-label="Task description" placeholder="Add a task…" oninput="taskDirty=true" required><button type="submit" id="cp-task-submit" class="cp-btn cp-accent" aria-label="Add task">＋</button></div>
-              <div class="cp-task-date-line"><label>Plan for (optional)<input id="cp-task-due" type="date" oninput="taskDirty=true"></label><button id="cp-task-tomorrow" type="button" class="cp-btn" onclick="moveTaskTomorrow()" hidden>Tomorrow</button><button id="cp-task-cancel" type="button" class="cp-btn" onclick="cancelTaskEdit()" hidden>Cancel</button></div>
+              <div class="cp-task-add"><input id="cp-task-title" maxlength="180" aria-label="Task description" placeholder="Add a task…" oninput="taskDirty=true" required></div>
+              <div class="cp-color-field cp-task-color"><label for="cp-task-tag">Category / color</label><div class="cp-color-picker"><span id="cp-task-swatch" class="cp-color-swatch" aria-hidden="true"></span><select id="cp-task-tag" onchange="taskDirty=true;updateCategorySwatches()"><option value="">Uncategorized</option></select></div></div>
+              <div class="cp-task-date-line"><label>Plan for (optional)<input id="cp-task-due" type="date" oninput="taskDirty=true"></label><button id="cp-task-tomorrow" type="button" class="cp-btn" onclick="moveTaskTomorrow()" hidden>Tomorrow</button><button id="cp-task-cancel" type="button" class="cp-btn" onclick="cancelTaskEdit()" hidden>Cancel</button><button type="submit" id="cp-task-submit" class="cp-btn cp-accent" aria-label="Add task">Add task</button></div>
             </form>
             <div id="cp-task-list" class="cp-task-list"></div>
           </div>
-          <details class="cp-category-panel"><summary>Custom categories</summary>
+          <details class="cp-category-panel"><summary>Custom categories &amp; colors</summary>
             <div id="cp-category-list" class="cp-category-list"></div>
             <form id="cp-category-form" class="cp-category-form" onsubmit="event.preventDefault();saveCategory()">
               <label class="cp-sr-only" for="cp-category-name">Category name</label><input id="cp-category-name" maxlength="50" placeholder="Category name" required oninput="categoryDirty=true">
@@ -2962,10 +2963,12 @@ function plannerStatus(msg,area='event'){cp('cp-status').textContent=area==='eve
 function plannerHasDraft(){return plannerDirty||taskDirty||categoryDirty;}
 function plannerLock(b){plannerBusy=b;['cp-event-form','cp-task-form','cp-category-form'].forEach(id=>cp(id).querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=b));if(!b)syncRepeatFields();}
 function plannerLabel(d,opts){return d.toLocaleDateString(undefined,opts);}
-function tagInfo(id){return BUILTIN_TAGS.find(t=>t.id===id)||plannerCategories.find(t=>t.id===id)||{id,name:String(id||'Personal'),color:'#a2b6bd'};}
+function tagInfo(id){return BUILTIN_TAGS.find(t=>t.id===id)||plannerCategories.find(t=>t.id===id)||{id,name:String(id||'Uncategorized'),color:'#a2b6bd'};}
 function eventRows(d){const k=plannerDateKey(d);return plannerEvents.filter(e=>e&&typeof e.title==='string'&&occursOn(e,d)).map(e=>({...e,_record:e,_occurrenceDate:k})).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||a.title.localeCompare(b.title));}
+function datedTasks(d){const k=plannerDateKey(d);return plannerTasks.filter(t=>t&&typeof t.text==='string'&&t.due===k&&!t.done);}
+function calendarTaskCard(t,compact=false){const b=tagStyle(cpButton(compact?'cp-week-entry cp-calendar-task':'cp-event-card cp-calendar-task','',()=>editPlannerTask(t)),t);b.append(cpEl('span','cp-event-time','□ Task'));const body=cpEl('span','cp-event-body');body.append(cpEl('strong','',t.text));if(!compact&&t.tag)body.append(cpEl('small','',tagInfo(t.tag).name));b.append(body);return b;}
 function eventTime(e){if(!validTime(e.time))return 'All day';const [h,m]=e.time.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
-function tagStyle(el,e){el.style.setProperty('--tag-color',tagInfo(e.tag).color);return el;}
+function tagStyle(el,e){el.style.setProperty('--tag-color',tagInfo(e.tag||(typeof e.title==='string'?'personal':'')).color);return el;}
 function eventCard(e,compact=false){const b=tagStyle(cpButton(compact?'cp-week-entry':'cp-event-card','',()=>editPlannerEvent(e)),e);b.append(cpEl('span','cp-event-time',eventTime(e)));const details=cpEl('span','cp-event-body'),r=readRepeat(e.repeat,e.date);details.append(cpEl('strong','cp-event-title',e.title));if(!compact){details.append(cpEl('small','cp-event-tag',tagInfo(e.tag||'personal').name+(r?' · '+repeatLabel(r):'')+(e.reminder!=null&&validTime(e.time)?' · Reminder':'')));if(e.notes)details.append(cpEl('em','cp-event-notes',String(e.notes)));}b.append(details);return b;}
 function selectDay(d){plannerSelected=localDay(d);renderPlanner();}
 function setPlannerView(v){if(['month','week','day'].includes(v)){plannerView=v;renderPlanner();}}
@@ -2974,18 +2977,18 @@ function navPlanner(n){const d=plannerSelected;if(plannerView==='month')selectDa
 function renderPlanner(){
  const d=plannerSelected,k=plannerDateKey(d),today=plannerDateKey(new Date()),g=cp('cp-grid');if(!g)return;
  g.className='cp-'+plannerView;g.replaceChildren();document.querySelectorAll('[data-cp-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cpView===plannerView)));
- const rows=eventRows(d),fmt={month:'long',year:'numeric'};
+ const rows=eventRows(d),due=datedTasks(d),fmt={month:'long',year:'numeric'};
  if(plannerView==='month'){
   cp('cp-calendar-title').textContent=plannerLabel(d,fmt);
   for(const name of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])g.append(cpEl('span','cp-weekday',name));
   const first=new Date(d.getFullYear(),d.getMonth(),1,12),start=dateAdd(first,-first.getDay());
   const count=Math.ceil((first.getDay()+new Date(d.getFullYear(),d.getMonth()+1,0,12).getDate())/7)*7;
-  for(let i=0;i<count;i++){const v=dateAdd(start,i),key=plannerDateKey(v),ev=eventRows(v),b=cpButton('cp-cell','',()=>selectDay(v));b.setAttribute('aria-pressed',String(key===k));b.setAttribute('aria-label',plannerLabel(v,{dateStyle:'full'})+', '+ev.length+' events');if(v.getMonth()!==d.getMonth())b.classList.add('cp-outside');if(key===today)b.classList.add('cp-today');b.append(cpEl('span','cp-date-number',v.getDate()));const list=cpEl('span','cp-cell-events'),dots=cpEl('span','cp-dots');ev.slice(0,2).forEach(e=>list.append(tagStyle(cpEl('span','cp-mini',e.title),e)));if(ev.length>2)list.append(cpEl('span','cp-more','+'+(ev.length-2)+' more'));ev.slice(0,4).forEach(e=>dots.append(tagStyle(cpEl('span','cp-dot'),e)));b.append(list,dots);g.append(b);}
+  for(let i=0;i<count;i++){const v=dateAdd(start,i),key=plannerDateKey(v),ev=eventRows(v),tasks=datedTasks(v),items=[...ev,...tasks],b=cpButton('cp-cell','',()=>selectDay(v));b.setAttribute('aria-pressed',String(key===k));b.setAttribute('aria-label',plannerLabel(v,{dateStyle:'full'})+', '+ev.length+' events, '+tasks.length+' tasks');if(v.getMonth()!==d.getMonth())b.classList.add('cp-outside');if(key===today)b.classList.add('cp-today');b.append(cpEl('span','cp-date-number',v.getDate()));const list=cpEl('span','cp-cell-events'),dots=cpEl('span','cp-dots');items.slice(0,2).forEach(e=>list.append(tagStyle(cpEl('span','cp-mini'+(e.text?' cp-task-mini':''),e.text?'□ '+e.text:e.title),e)));if(items.length>2)list.append(cpEl('span','cp-more','+'+(items.length-2)+' more'));items.slice(0,4).forEach(e=>dots.append(tagStyle(cpEl('span','cp-dot'+(e.text?' cp-task-dot':'')),e)));b.append(list,dots);g.append(b);}
  }else if(plannerView==='week'){
   const start=dateAdd(d,-d.getDay()),end=dateAdd(start,6);cp('cp-calendar-title').textContent=plannerLabel(start,{month:'short',day:'numeric'})+' – '+plannerLabel(end,{month:'short',day:'numeric',year:'numeric'});
-  for(let i=0;i<7;i++){const v=dateAdd(start,i),col=cpEl('div','cp-week-col'),b=cpButton('cp-week-header','',()=>selectDay(v));b.setAttribute('aria-pressed',String(plannerDateKey(v)===k));b.append(cpEl('span','',plannerLabel(v,{weekday:'short'})),cpEl('strong','',v.getDate()));col.append(b);eventRows(v).forEach(e=>col.append(eventCard(e,true)));g.append(col);}
- }else{cp('cp-calendar-title').textContent=plannerLabel(d,{month:'long',day:'numeric',year:'numeric'});if(!rows.length)g.append(cpEl('p','cp-empty','Nothing planned for this day.'));else rows.forEach(e=>g.append(eventCard(e)));}
- cp('cp-selected-title').textContent=plannerLabel(d,{weekday:'long',month:'short',day:'numeric'});cp('cp-selected-count').textContent=rows.length+' '+(rows.length===1?'event':'events');const a=cp('cp-agenda-list');a.replaceChildren();a.hidden=plannerView==='day';if(!rows.length)a.append(cpEl('p','cp-empty','Nothing scheduled.'));else rows.forEach(e=>a.append(eventCard(e)));
+  for(let i=0;i<7;i++){const v=dateAdd(start,i),col=cpEl('div','cp-week-col'),b=cpButton('cp-week-header','',()=>selectDay(v));b.setAttribute('aria-pressed',String(plannerDateKey(v)===k));b.append(cpEl('span','',plannerLabel(v,{weekday:'short'})),cpEl('strong','',v.getDate()));col.append(b);eventRows(v).forEach(e=>col.append(eventCard(e,true)));datedTasks(v).forEach(t=>col.append(calendarTaskCard(t,true)));g.append(col);}
+ }else{cp('cp-calendar-title').textContent=plannerLabel(d,{month:'long',day:'numeric',year:'numeric'});if(!rows.length&&!due.length)g.append(cpEl('p','cp-empty','Nothing planned for this day.'));else{rows.forEach(e=>g.append(eventCard(e)));due.forEach(t=>g.append(calendarTaskCard(t)));}}
+ cp('cp-selected-title').textContent=plannerLabel(d,{weekday:'long',month:'short',day:'numeric'});cp('cp-selected-count').textContent=rows.length+' '+(rows.length===1?'event':'events')+(due.length?' · '+due.length+' '+(due.length===1?'task':'tasks'):'');const a=cp('cp-agenda-list');a.replaceChildren();a.hidden=plannerView==='day';if(!rows.length&&!due.length)a.append(cpEl('p','cp-empty','Nothing scheduled.'));else{rows.forEach(e=>a.append(eventCard(e)));due.forEach(t=>a.append(calendarTaskCard(t)));}
  renderPlannerTasks();renderPlannerSearch();renderCategories();updateTodaySummary();
 }
 function updateTodaySummary(){const now=new Date(),k=plannerDateKey(now),e=eventRows(now).length,t=plannerTasks.filter(t=>!t.done&&t.due&&t.due<=k).length;cp('cp-today-summary').textContent=e+' '+(e===1?'event':'events')+' today · '+t+' '+(t===1?'task':'tasks')+' to consider';}
@@ -2998,9 +3001,9 @@ function renderPlannerTasks(){
  cp('cp-task-count').textContent=list.filter(x=>x.done).length+' / '+list.length+' done';
  if(!list.length)t.append(cpEl('p','cp-empty',taskScope==='day'?'Nothing on this list for the day.':'No tasks yet.'));
  list.forEach(x=>{
-  const row=cpEl('div','cp-task'+(x.done?' done':'')),check=cpEl('input','cp-task-check');check.type='checkbox';check.checked=!!x.done;check.setAttribute('aria-label','Complete '+x.text);check.onchange=()=>changePlannerTask(x,{...x,done:check.checked});
+  const row=tagStyle(cpEl('div','cp-task'+(x.done?' done':'')),x),check=cpEl('input','cp-task-check');check.type='checkbox';check.checked=!!x.done;check.setAttribute('aria-label','Complete '+x.text);check.onchange=()=>changePlannerTask(x,{...x,done:check.checked});
   const body=cpEl('div','cp-task-content'),title=cpEl('span','cp-task-text',x.text);body.append(title);
-  const due=parsePlannerDate(x.due);if(due)body.append(cpEl('small','cp-task-date',(x.due<k&&!x.done?'Carry forward · ':'')+plannerLabel(due,{month:'short',day:'numeric',year:due.getFullYear()===new Date().getFullYear()?undefined:'numeric'})));
+  const meta=cpEl('div','cp-task-meta');if(x.tag){const chip=tagStyle(cpEl('small','cp-category-chip',tagInfo(x.tag).name),x);meta.append(chip);}const due=parsePlannerDate(x.due);if(due)meta.append(cpEl('small','cp-task-date',(x.due<k&&!x.done?'Carry forward · ':'')+plannerLabel(due,{month:'short',day:'numeric',year:due.getFullYear()===new Date().getFullYear()?undefined:'numeric'})));if(meta.children.length)body.append(meta);
   const edit=cpButton('cp-task-action','✎',()=>editPlannerTask(x));edit.setAttribute('aria-label','Edit or reschedule '+x.text);
   const del=cpButton('cp-task-action','×',()=>removePlannerTask(x));del.setAttribute('aria-label','Delete '+x.text);row.append(check,body,edit,del);t.append(row);
  });
@@ -3013,13 +3016,24 @@ function renderPlannerSearch(){
  box.append(cpEl('p','cp-search-count',result.length+' '+(result.length===1?'match':'matches')+(result.length>40?' · showing 40':'')));
  result.slice(0,40).forEach(({e,date})=>{const b=tagStyle(cpButton('cp-search-result','',async()=>{if(plannerBusy||!await plannerCanLeave())return;closePlannerEvent();selectDay(date);plannerView='day';renderPlanner();fillPlannerEvent(e,plannerDateKey(date));}),e);b.append(cpEl('strong','',e.title),cpEl('small','',plannerLabel(date,{month:'short',day:'numeric',year:'numeric'})+(readRepeat(e.repeat,e.date)?' · '+repeatLabel(readRepeat(e.repeat,e.date)):'')));box.append(b);});
 }
-function refreshTagSelect(selected){
- const tag=cp('cp-event-tag'),value=selected??tag.value;tag.replaceChildren();
- [...BUILTIN_TAGS,...plannerCategories].forEach(c=>{const o=cpEl('option','',c.name);o.value=c.id;tag.append(o);});
- if(value&&!Array.from(tag.options).some(o=>o.value===value)){const o=cpEl('option','',String(value));o.value=value;tag.append(o);}tag.value=value||'personal';
+function fillCategorySelect(id,selected,defaultValue){
+ const tag=cp(id),value=selected??tag.value??defaultValue;tag.replaceChildren();
+ const choices=[...(id==='cp-task-tag'?[{id:'',name:'Uncategorized',color:'#a2b6bd'}]:[]),...BUILTIN_TAGS,...plannerCategories];
+ for(const c of choices){const o=cpEl('option','',c.name);o.value=c.id;tag.append(o);}
+ if(value&&!Array.from(tag.options).some(o=>o.value===value)){const o=cpEl('option','',tagInfo(value).name);o.value=value;tag.append(o);}
+ tag.value=(id==='cp-event-tag'&&!value)?defaultValue:value;
 }
+function updateCategorySwatches(){
+ for(const [id,swatch] of [['cp-event-tag','cp-event-swatch'],['cp-task-tag','cp-task-swatch']]){
+  const select=cp(id),info=tagInfo(select.value||(id==='cp-event-tag'?'personal':''));
+  cp(swatch).style.backgroundColor=info.color;
+  select.style.setProperty('--selected-category-color',info.color);
+ }
+}
+function refreshTagSelect(selected){fillCategorySelect('cp-event-tag',selected,'personal');updateCategorySwatches();}
+function refreshTaskTagSelect(selected){fillCategorySelect('cp-task-tag',selected,'');updateCategorySwatches();}
 function renderCategories(){
- refreshTagSelect();const list=cp('cp-category-list');list.replaceChildren();
+ refreshTagSelect();refreshTaskTagSelect();const list=cp('cp-category-list');list.replaceChildren();
  if(!plannerCategories.length){list.append(cpEl('p','cp-empty','Add a category that fits your life.'));return;}
  for(const c of plannerCategories){const row=cpEl('div','cp-category-row');const dot=cpEl('span','cp-category-swatch');dot.style.backgroundColor=c.color;const name=cpEl('span','',c.name),edit=cpButton('cp-task-action','✎',()=>beginCategoryEdit(c)),del=cpButton('cp-task-action','×',()=>removeCategory(c));edit.setAttribute('aria-label','Edit '+c.name);del.setAttribute('aria-label','Remove '+c.name);row.append(dot,name,edit,del);list.append(row);}
 }
@@ -3067,10 +3081,10 @@ async function savePlannerEvent(){
 async function deletePlannerEvent(){if(plannerBusy||!plannerEditing)return;const old=plannerEditing,r=readRepeat(old.repeat,old.date);if(!await somniaConfirm(r?'Delete entire series?':'Delete this event?',r?'Every occurrence will be removed. To remove just one occurrence, use Skip this date.':'This event will be removed from this device.',r?'DELETE SERIES':'DELETE'))return;plannerLock(true);try{await plannerWrite('events','delete',null,old);closePlannerEvent();if(await loadPlannerData())plannerStatus('Event deleted.');}catch(e){plannerStatus(e.message);}finally{plannerLock(false);}}
 async function skipPlannerDate(){const old=plannerEditing,key=plannerOccurrence,r=readRepeat(old?.repeat,old?.date),d=parsePlannerDate(key);if(plannerBusy||!old||!r||!d||!occursOn(old,d))return;if(r.skip.length>=2000){plannerStatus('This series has reached its skipped-date limit.');return;}if(!await somniaConfirm('Skip this date?','Remove only '+plannerLabel(d,{dateStyle:'long'})+'. The other dates in the series will stay.','SKIP DATE'))return;plannerLock(true);try{await plannerWrite('events','put',{...old,repeat:{...r,skip:[...new Set([...r.skip,key])].sort()}},old);closePlannerEvent();if(await loadPlannerData())plannerStatus('Just this date was skipped.');}catch(e){plannerStatus(e.message);}finally{plannerLock(false);}}
 async function taskWrite(action,record,old){if(plannerBusy||!plannerReady){renderPlannerTasks();return false;}plannerLock(true);try{await plannerWrite('todos',action,record,old);if(await loadPlannerData())plannerStatus('Task log saved.','list');return true;}catch(e){plannerStatus(e.message,'list');renderPlannerTasks();return false;}finally{plannerLock(false);}}
-function taskFormReset(){taskEditing=null;taskDirty=false;cp('cp-task-title').value='';cp('cp-task-due').value='';cp('cp-task-submit').textContent='＋';cp('cp-task-submit').setAttribute('aria-label','Add task');cp('cp-task-cancel').hidden=true;cp('cp-task-tomorrow').hidden=true;cp('cp-task-edit-note').hidden=true;}
-async function addPlannerTask(){const text=cp('cp-task-title').value.trim(),due=cp('cp-task-due').value;if(!text||due&&!parsePlannerDate(due)){plannerStatus('Enter a task and valid date.','list');return;}const old=taskEditing,next={...(old||{}),id:old?.id??schedId(),text,done:!!old?.done};if(due)next.due=due;else delete next.due;if(await taskWrite(old?'put':'add',next,old))taskFormReset();}
+function taskFormReset(){taskEditing=null;taskDirty=false;cp('cp-task-title').value='';cp('cp-task-due').value='';refreshTaskTagSelect('');cp('cp-task-submit').textContent='Add task';cp('cp-task-submit').setAttribute('aria-label','Add task');cp('cp-task-cancel').hidden=true;cp('cp-task-tomorrow').hidden=true;cp('cp-task-edit-note').hidden=true;}
+async function addPlannerTask(){const text=cp('cp-task-title').value.trim(),due=cp('cp-task-due').value;if(!text||due&&!parsePlannerDate(due)){plannerStatus('Enter a task and valid date.','list');return;}const old=taskEditing,next={...(old||{}),id:old?.id??schedId(),text,done:!!old?.done};if(due)next.due=due;else delete next.due;const tag=cp('cp-task-tag').value;if(tag)next.tag=tag;else delete next.tag;if(await taskWrite(old?'put':'add',next,old))taskFormReset();}
 async function changePlannerTask(old,record){const ok=await taskWrite('put',record,old);if(ok&&taskEditing?.id===old.id)taskEditing=record;return ok;}
-async function editPlannerTask(old){if(plannerBusy||taskDirty&&!await somniaConfirm('Discard task draft?','Your current task draft has unsaved changes.','DISCARD'))return;taskEditing=old;taskDirty=false;cp('cp-task-title').value=old.text;cp('cp-task-due').value=old.due||'';cp('cp-task-submit').textContent='Save';cp('cp-task-submit').setAttribute('aria-label','Save task');cp('cp-task-cancel').hidden=false;cp('cp-task-tomorrow').hidden=false;cp('cp-task-edit-note').hidden=false;cp('cp-task-title').focus({preventScroll:true});cp('cp-task-form').scrollIntoView({block:'nearest'});}
+async function editPlannerTask(old){if(plannerBusy||taskDirty&&!await somniaConfirm('Discard task draft?','Your current task draft has unsaved changes.','DISCARD'))return;taskEditing=old;taskDirty=false;cp('cp-task-title').value=old.text;cp('cp-task-due').value=old.due||'';refreshTaskTagSelect(old.tag||'');cp('cp-task-submit').textContent='Save task';cp('cp-task-submit').setAttribute('aria-label','Save task');cp('cp-task-cancel').hidden=false;cp('cp-task-tomorrow').hidden=false;cp('cp-task-edit-note').hidden=false;cp('cp-task-title').focus({preventScroll:true});cp('cp-task-form').scrollIntoView({block:'nearest'});}
 async function cancelTaskEdit(){if(!taskDirty||await somniaConfirm('Discard task draft?','This draft has not been saved.','DISCARD'))taskFormReset();}
 function moveTaskTomorrow(){cp('cp-task-due').value=plannerDateKey(dateAdd(new Date(),1));taskDirty=true;}
 async function removePlannerTask(old){if(!plannerBusy&&await somniaConfirm('Delete task?','Remove this task from the log?','DELETE')){if(await taskWrite('delete',null,old)&&taskEditing?.id===old.id)taskFormReset();}}
@@ -3078,16 +3092,16 @@ async function beginCategoryEdit(c){if(plannerBusy||categoryDirty&&!await somnia
 function resetCategoryForm(){categoryEditing=null;categoryDirty=false;cp('cp-category-name').value='';cp('cp-category-color').value='#dfc18a';cp('cp-category-save').textContent='Add';cp('cp-category-cancel').hidden=true;}
 async function cancelCategoryEdit(){if(!categoryDirty||await somniaConfirm('Discard category draft?','The category draft has not been saved.','DISCARD'))resetCategoryForm();}
 async function writeCategory(action,c,old){
- const db=await dbPromise;return new Promise((resolve,reject)=>{const tx=db.transaction(['media','events'],'readwrite'),s=tx.objectStore('media'),events=tx.objectStore('events'),q=s.get(CATEGORY_KEY),er=events.getAll();let why='Category change could not be saved.',loaded=0;
+ const db=await dbPromise;return new Promise((resolve,reject)=>{const tx=db.transaction(['media','events','todos'],'readwrite'),s=tx.objectStore('media'),events=tx.objectStore('events'),q=s.get(CATEGORY_KEY),er=events.getAll(),tr=tx.objectStore('todos').getAll();let why='Category change could not be saved.',loaded=0;
  tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(Error(why));
- function apply(){if(++loaded!==2)return;try{const current=validateCategories(q.result,true),same=current.find(x=>x.id===old?.id);if(old&&JSON.stringify(same)!==JSON.stringify(old))throw Error('This category changed in another window.');let next;
- if(action==='delete'){if(er.result.some(e=>e.tag===old.id))throw Error('This category is used by an event. Change the event category before removing it.');next=current.filter(x=>x.id!==old.id);}
+ function apply(){if(++loaded!==3)return;try{const current=validateCategories(q.result,true),same=current.find(x=>x.id===old?.id);if(old&&JSON.stringify(same)!==JSON.stringify(old))throw Error('This category changed in another window.');let next;
+ if(action==='delete'){if(er.result.some(e=>e.tag===old.id)||tr.result.some(t=>t.tag===old.id))throw Error('This category is used by an event or task. Change its category before removing it.');next=current.filter(x=>x.id!==old.id);}
  else{if(current.some(x=>x.id!==c.id&&x.name.toLocaleLowerCase()===c.name.toLocaleLowerCase())||BUILTIN_TAGS.some(x=>x.name.toLocaleLowerCase()===c.name.toLocaleLowerCase()))throw Error('Choose a different category name.');next=old?current.map(x=>x.id===old.id?c:x):[...current,c];}
  validateCategories(next,true);s.put(next,CATEGORY_KEY);}catch(e){why=e.message;tx.abort();}}
- q.onsuccess=apply;er.onsuccess=apply;});
+ q.onsuccess=apply;er.onsuccess=apply;tr.onsuccess=apply;});
 }
 async function saveCategory(){if(plannerBusy||!plannerReady)return;const name=cp('cp-category-name').value.trim(),color=cp('cp-category-color').value;if(!name)return;const old=categoryEditing,c={id:old?.id||'custom-'+schedId(),name,color};plannerLock(true);try{await writeCategory('save',c,old);resetCategoryForm();await loadPlannerData();plannerStatus('Category saved.','list');}catch(e){plannerStatus(e.message,'list');}finally{plannerLock(false);}}
-async function removeCategory(c){if(!cp('cp-event-form').hidden&&cp('cp-event-tag').value===c.id){plannerStatus('Choose another category for the open event before removing it.','list');return;}if(plannerBusy||!await somniaConfirm('Remove category?','Only unused custom categories can be removed.','REMOVE'))return;plannerLock(true);try{await writeCategory('delete',null,c);if(categoryEditing?.id===c.id)resetCategoryForm();await loadPlannerData();plannerStatus('Category removed.','list');}catch(e){plannerStatus(e.message,'list');}finally{plannerLock(false);}}
+async function removeCategory(c){if((!cp('cp-event-form').hidden&&cp('cp-event-tag').value===c.id)||cp('cp-task-tag').value===c.id){plannerStatus('Choose another category in the open event or task before removing it.','list');return;}if(plannerBusy||!await somniaConfirm('Remove category?','Only unused custom categories can be removed.','REMOVE'))return;plannerLock(true);try{await writeCategory('delete',null,c);if(categoryEditing?.id===c.id)resetCategoryForm();await loadPlannerData();plannerStatus('Category removed.','list');}catch(e){plannerStatus(e.message,'list');}finally{plannerLock(false);}}
 // Backups v2 keep recurring series, skipped dates, reminder settings, task dates, and custom categories.
 function normalizeEvent(e){
  if(!e||!validId(e.id)||typeof e.title!=='string'||!e.title.trim()||e.title.length>160||!parsePlannerDate(e.date)||(e.time&&!validTime(e.time))||(e.notes!=null&&(typeof e.notes!=='string'||e.notes.length>4000))||(e.tag!=null&&(typeof e.tag!=='string'||e.tag.length>80)))throw Error('Invalid event in backup.');
@@ -3096,8 +3110,8 @@ function normalizeEvent(e){
  return out;
 }
 function normalizeTask(t){
- if(!t||!validId(t.id)||typeof t.text!=='string'||!t.text.trim()||t.text.length>180||t.due&&!parsePlannerDate(t.due))throw Error('Invalid task in backup.');
- const out={id:t.id,text:t.text,done:!!t.done};if(t.due)out.due=t.due;return out;
+ if(!t||!validId(t.id)||typeof t.text!=='string'||!t.text.trim()||t.text.length>180||t.due&&!parsePlannerDate(t.due)||(t.tag!=null&&(typeof t.tag!=='string'||t.tag.length>80)))throw Error('Invalid task in backup.');
+ const out={id:t.id,text:t.text,done:!!t.done};if(t.due)out.due=t.due;if(t.tag)out.tag=t.tag;return out;
 }
 function sameRow(a,b,normalizer,ignoreId=false){try{const x=normalizer(a),y=normalizer(b);if(ignoreId){delete x.id;delete y.id;}return JSON.stringify(x)===JSON.stringify(y);}catch(e){return false;}}
 async function exportPlanner(){
@@ -3131,7 +3145,7 @@ async function importPlanner(input){
  const db=await dbPromise;let added=0,categoryCount=0;
  await new Promise((resolve,reject)=>{const tx=db.transaction(['events','todos','media'],'readwrite'),es=tx.objectStore('events'),ts=tx.objectStore('todos'),ms=tx.objectStore('media'),eq=es.getAll(),tq=ts.getAll(),cq=ms.get(CATEGORY_KEY);let completed=0,why='Import failed. Existing data was retained.';
  tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(Error(why));function apply(){if(++completed!==3)return;try{const existing=validateCategories(cq.result,true),merged=mergeCategories(existing,categories);categoryCount=merged.categories.length-existing.length;
- const mapped=events.map(e=>({...e,tag:merged.map.get(e.tag)||e.tag})),newEvents=mergeRows(eq.result,mapped,normalizeEvent),newTasks=mergeRows(tq.result,todos,normalizeTask);
+ const mapped=events.map(e=>({...e,tag:merged.map.get(e.tag)||e.tag})),newEvents=mergeRows(eq.result,mapped,normalizeEvent),newTasks=mergeRows(tq.result,todos.map(t=>t.tag?{...t,tag:merged.map.get(t.tag)||t.tag}:t),normalizeTask);
  for(const e of newEvents)es.add(e);for(const t of newTasks)ts.add(t);if(categoryCount)ms.put(merged.categories,CATEGORY_KEY);added=newEvents.length+newTasks.length;}catch(e){why=e.message;tx.abort();}}
  eq.onsuccess=apply;tq.onsuccess=apply;cq.onsuccess=apply;});
  if(await loadPlannerData())plannerStatus('Imported '+added+' new items and '+categoryCount+' categories. Existing items retained.','list');}catch(e){plannerStatus(e.message||'Import failed.','list');}finally{plannerLock(false);}
@@ -3995,6 +4009,22 @@ body.low-gpu .chron-planner{backdrop-filter:blur(8px)}
 .cp-reminder-banner button{flex:none;border:1px solid var(--frame-line);border-radius:6px;background:#ffffff0b;color:var(--frame-gold);padding:9px;cursor:pointer;font:14px Georgia,serif}
 @media(max-width:700px){.cp-quick{margin-bottom:10px}.cp-today-link small{font-size:10px}.cp-search-results{max-height:160px}.cp-task-date-line{gap:5px}.cp-reminder-banner{gap:8px;padding:10px;max-width:calc(100vw - 16px)}}
 
+
+/* Block 02b — shared category colors for tasks and events. */
+.cp-color-field{min-width:0}
+.cp-color-field>label{display:block;margin:0 0 4px;font:12px Georgia,serif;color:var(--frame-soft)}
+.cp-color-picker{display:flex;gap:8px;align-items:center}
+.cp-color-swatch{display:block;width:20px;height:20px;border-radius:50%;flex:none;background:#a2b6bd;border:1px solid #ffffff70;box-shadow:0 0 7px #0005}
+.chron-planner .cp-color-picker select{flex:1;min-width:0;border-left:3px solid var(--selected-category-color,#a2b6bd)}
+.cp-task-color{margin-top:8px}
+.chron-planner .cp-task{border-left:3px solid var(--tag-color,#a2b6bd)}
+.chron-planner .cp-task-check{accent-color:var(--tag-color,#a2b6bd)}
+.cp-task-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px}
+.cp-category-chip{display:inline-flex;align-items:center;gap:5px;font:11px Georgia,serif}
+.cp-category-chip::before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:var(--tag-color,#a2b6bd)}
+.cp-task-dot{border-radius:1px;background:transparent;border:1.5px solid var(--tag-color,#a2b6bd)}
+.cp-calendar-task{border-left-style:dashed!important}
+.cp-task-date-line #cp-task-submit{white-space:nowrap}
 </style>
 <style>
 /* BLOCK 04 — low-glare, continuous lighting and audio settings, using existing theme. */
@@ -4163,4 +4193,3 @@ body.low-gpu #glow-layer {filter:none!important}
 </style>
 </body>
 </html>
- 
