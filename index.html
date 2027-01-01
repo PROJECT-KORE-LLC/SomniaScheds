@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' https://api.open-meteo.com blob: data:; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
-    <meta name="chronarium-build" content="standalone-pwa-block-01">
+    <meta name="chronarium-build" content="standalone-pwa-block-02">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="A private planner with customizable ambience, calendar and task log.">
     <meta name="theme-color" content="#090e0c">
@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" sizes="48x48" href="./icon1.0-48.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./icon1.0-180.png">
     <meta name="apple-mobile-web-app-title" content="Scheds">
-    <meta name="somniascheds-build" content="standalone-pwa-block-01">
+    <meta name="somniascheds-build" content="standalone-pwa-block-02">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>SomniaScheds | The Chronarium</title>
@@ -1810,30 +1810,52 @@
             <div class="cp-nav"><button type="button" class="cp-icon" onclick="navPlanner(-1)" aria-label="Previous period">‹</button><h3 id="cp-calendar-title"></h3><button type="button" class="cp-icon" onclick="navPlanner(1)" aria-label="Next period">›</button></div>
             <div class="cp-view-row"><button type="button" class="cp-btn" onclick="goPlannerToday()">Today</button><div class="cp-views" aria-label="Calendar view"><button type="button" data-cp-view="month" onclick="setPlannerView('month')">Month</button><button type="button" data-cp-view="week" onclick="setPlannerView('week')">Week</button><button type="button" data-cp-view="day" onclick="setPlannerView('day')">Day</button></div></div>
           </div>
+          <div class="cp-quick"><button type="button" class="cp-btn cp-today-link" onclick="goPlannerToday()"><span>Daily overview</span><small id="cp-today-summary"></small></button><label class="cp-search-label"><span class="cp-sr-only">Search events</span><input id="cp-search" type="search" maxlength="160" placeholder="Find an event…" oninput="renderPlannerSearch()"></label></div>
+          <div id="cp-search-results" class="cp-search-results" hidden></div>
           <div id="cp-grid" class="cp-month"></div>
         </section>
         <aside class="cp-agenda" aria-label="Agenda and tasks">
           <div class="cp-agenda-head"><div><h3 id="cp-selected-title">Today</h3><p id="cp-selected-count">0 events</p></div><button class="cp-btn cp-accent" onclick="newPlannerEvent()" type="button">＋ Event</button></div>
+          <p id="cp-status" class="cp-status" role="status" aria-live="polite"></p>
           <form id="cp-event-form" class="cp-event-form" hidden onsubmit="event.preventDefault();savePlannerEvent()">
             <h4 id="cp-form-title">New event</h4>
             <label>Title<input id="cp-event-title" required maxlength="160" placeholder="Appointment, reminder, plan…" oninput="plannerDirty=true"></label>
-            <div class="cp-fields"><label>Date<input id="cp-event-date" type="date" required oninput="plannerDirty=true"></label><label>Time (optional)<input id="cp-event-time" type="time" oninput="plannerDirty=true"></label></div>
+            <div class="cp-fields"><label>Date<input id="cp-event-date" type="date" required oninput="plannerDirty=true"></label><label>Time (optional)<input id="cp-event-time" type="time" oninput="updateEventOptions()"></label></div>
             <label>Category<select id="cp-event-tag" onchange="plannerDirty=true"><option value="personal">Personal</option><option value="family">Family</option><option value="work">Work</option><option value="health">Health</option><option value="medical">Medical</option><option value="gym">Movement</option><option value="bills">Bills</option><option value="school">School</option><option value="other">Other</option></select></label>
+            <label>Repeat<select id="cp-repeat-unit" onchange="updateEventOptions()"><option value="none">Does not repeat</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="year">Yearly</option></select></label>
+            <div id="cp-repeat-fields" class="cp-fields" hidden><label>Every (interval)<input type="number" id="cp-repeat-interval" min="1" max="365" step="1" value="1" oninput="plannerDirty=true"></label><label>Ends on (optional)<input type="date" id="cp-repeat-until" oninput="plannerDirty=true"></label></div>
+            <label>Reminder<select id="cp-event-reminder" onchange="plannerDirty=true"><option value="none">None</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select><small>For timed events. Silent reminders appear while Scheds is open and visible.</small></label>
+            <p id="cp-series-note" class="cp-help" hidden></p>
             <label>Notes<textarea id="cp-event-notes" placeholder="Optional details" maxlength="4000" rows="2" oninput="plannerDirty=true"></textarea></label>
-            <div class="cp-form-actions"><button type="button" class="cp-btn" onclick="cancelPlannerEvent()">Cancel</button><button type="button" class="cp-btn cp-danger" id="cp-event-delete" onclick="deletePlannerEvent()" hidden>Delete</button><button type="submit" class="cp-btn cp-accent" id="cp-event-save">Save event</button></div>
+            <div class="cp-form-actions"><button type="button" class="cp-btn" onclick="cancelPlannerEvent()">Cancel</button><button type="button" class="cp-btn cp-danger" id="cp-event-delete" onclick="deletePlannerEvent()" hidden>Delete</button><button type="button" class="cp-btn" id="cp-event-skip" onclick="skipPlannerDate()" hidden>Skip this date</button><button type="submit" class="cp-btn cp-accent" id="cp-event-save">Save event</button></div>
           </form>
           <div id="cp-agenda-list" class="cp-agenda-list"></div>
           <div class="cp-tasks">
             <div class="cp-section-heading"><h3>Task log</h3><span id="cp-task-count"></span></div>
-            <form class="cp-task-add" onsubmit="event.preventDefault();addPlannerTask()"><input id="cp-task-title" maxlength="180" aria-label="New task" placeholder="Add a task…" required><button type="submit" class="cp-btn cp-accent" aria-label="Add task">＋</button></form>
+            <label class="cp-task-filter"><span>Show</span><select id="cp-task-scope" onchange="setTaskScope(this.value)"><option value="all">All tasks</option><option value="day">For selected day</option></select></label>
+            <form id="cp-task-form" class="cp-task-form" onsubmit="event.preventDefault();addPlannerTask()">
+              <p id="cp-task-edit-note" class="cp-help" hidden>Edit or choose another day.</p>
+              <div class="cp-task-add"><input id="cp-task-title" maxlength="180" aria-label="Task description" placeholder="Add a task…" oninput="taskDirty=true" required><button type="submit" id="cp-task-submit" class="cp-btn cp-accent" aria-label="Add task">＋</button></div>
+              <div class="cp-task-date-line"><label>Plan for (optional)<input id="cp-task-due" type="date" oninput="taskDirty=true"></label><button id="cp-task-tomorrow" type="button" class="cp-btn" onclick="moveTaskTomorrow()" hidden>Tomorrow</button><button id="cp-task-cancel" type="button" class="cp-btn" onclick="cancelTaskEdit()" hidden>Cancel</button></div>
+            </form>
             <div id="cp-task-list" class="cp-task-list"></div>
           </div>
-          <p id="cp-status" class="cp-status" role="status" aria-live="polite"></p>
+          <details class="cp-category-panel"><summary>Custom categories</summary>
+            <div id="cp-category-list" class="cp-category-list"></div>
+            <form id="cp-category-form" class="cp-category-form" onsubmit="event.preventDefault();saveCategory()">
+              <label class="cp-sr-only" for="cp-category-name">Category name</label><input id="cp-category-name" maxlength="50" placeholder="Category name" required oninput="categoryDirty=true">
+              <label class="cp-sr-only" for="cp-category-color">Category color</label><input type="color" id="cp-category-color" value="#dfc18a" oninput="categoryDirty=true">
+              <button type="submit" class="cp-btn cp-accent" id="cp-category-save">Add</button><button type="button" class="cp-btn" id="cp-category-cancel" hidden onclick="cancelCategoryEdit()">Cancel</button>
+            </form>
+          </details>
+          <p id="cp-list-status" class="cp-status" role="status" aria-live="polite"></p>
           <div class="cp-backups"><button class="cp-btn" type="button" onclick="exportPlanner()">↓ Planner backup</button><button class="cp-btn" type="button" onclick="document.getElementById('cp-import').click()">↑ Import</button><input type="file" id="cp-import" hidden accept=".json,application/json" onchange="importPlanner(this)"></div>
         </aside>
       </div>
     </section>
 </div>
+
+    <aside id="cp-reminder-banner" class="cp-reminder-banner" role="status" aria-live="polite" onclick="event.stopPropagation()" hidden><div><strong>Chronarium reminder</strong><p id="cp-reminder-text"></p></div><button type="button" onclick="acknowledgeReminder(true)">View</button><button type="button" onclick="acknowledgeReminder(false)" aria-label="Dismiss reminder">×</button></aside>
 
     <div id="cast-modal" class="modal-overlay" onclick="toggleModal('cast-modal')">
         <div class="cast-box" onclick="event.stopPropagation()">
@@ -1994,12 +2016,12 @@
         function toggleCloak(){
             if(document.body.classList.contains('cloaked')){restoreUI();return;}
             toggleEditorCollapse(true,false);
-            document.body.classList.add('cloaked');
+            document.body.classList.add('cloaked');checkPlannerReminders();
             document.getElementById('ui-wrapper').inert=true;
         }
         function restoreUI(){
             if(document.body.classList.contains('cloaked')){
-                document.body.classList.remove('cloaked');
+                document.body.classList.remove('cloaked');checkPlannerReminders();
                 document.getElementById('ui-wrapper').inert=false;
             } else if(!document.getElementById('maker-panel').classList.contains('drawer-closed')){
                 toggleEditorCollapse(true,false);
@@ -2901,28 +2923,54 @@
             updatePomoDisplay();
         }
 
-// Chronarium: existing Scheds IndexedDB records, local date arithmetic, safe edits.
-let plannerView='month', plannerSelected=localDay(new Date()), plannerEvents=[], plannerTasks=[], plannerEditing=null, plannerDirty=false, plannerBusy=false, plannerReady=false;
+// Block 02 — local-first planner extensions, same database / event and task stores.
+let plannerView='month', plannerSelected=localDay(new Date()), plannerEvents=[], plannerTasks=[], plannerCategories=[], plannerEditing=null, plannerOccurrence=null, plannerDirty=false, plannerBusy=false, plannerReady=false;
+let taskEditing=null, taskDirty=false, categoryEditing=null, categoryDirty=false, taskScope='all', plannerReadSeq=0;
 const cp=id=>document.getElementById(id);
-const plannerTags={personal:'#dfc18a',family:'#dfa5b7',work:'#a8bce8',health:'#9fd4ae',medical:'#9fd4ae',gym:'#e5b798',bills:'#edc479',school:'#c1a6df',other:'#a2b6bd'};
+const BUILTIN_TAGS=[['personal','Personal','#dfc18a'],['family','Family','#dfa5b7'],['work','Work','#a8bce8'],['health','Health','#9fd4ae'],['medical','Medical','#9fd4ae'],['gym','Movement','#e5b798'],['bills','Bills','#edc479'],['school','School','#c1a6df'],['other','Other','#a2b6bd']].map(([id,name,color])=>({id,name,color}));
+const CATEGORY_KEY='scheds_planner_categories_v1', REMINDER_KEY='scheds_planner_reminder_ack_v1';
+const REPEAT_UNITS=['day','week','month','year'], REMINDER_MINUTES=[0,5,15,30,60,1440];
 function schedId(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
-function localDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);}
-function dateAdd(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);}
+function makeDay(y,m,d){const v=new Date(0);v.setFullYear(y,m,d);v.setHours(12,0,0,0);return v;}
+function localDay(d){return makeDay(d.getFullYear(),d.getMonth(),d.getDate());}
+function dateAdd(d,n){return makeDay(d.getFullYear(),d.getMonth(),d.getDate()+n);}
 function plannerDateKey(d){return [String(d.getFullYear()).padStart(4,'0'),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
-function parsePlannerDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const [y,m,d]=s.split('-').map(Number),v=new Date(0);v.setFullYear(y,m-1,d);v.setHours(12,0,0,0);return plannerDateKey(v)===s?v:null;}
+function parsePlannerDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const [y,m,d]=s.split('-').map(Number);if(y<1)return null;const v=makeDay(y,m-1,d);return plannerDateKey(v)===s?v:null;}
+function dayNumber(d){const v=new Date(0);v.setUTCFullYear(d.getFullYear(),d.getMonth(),d.getDate());v.setUTCHours(0,0,0,0);return v.getTime()/86400000;}
+function anchoredMonth(d,offset){const target=makeDay(d.getFullYear(),d.getMonth()+offset,1);target.setDate(Math.min(d.getDate(),makeDay(target.getFullYear(),target.getMonth()+1,0).getDate()));return target;}
+function validTime(t){return typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t);}
+function validId(id){return (typeof id==='string'&&id.length>0&&id.length<=200)||(typeof id==='number'&&Number.isFinite(id));}
+function readRepeat(r,anchor,strict=false){
+ if(r==null)return null;
+ if(!r||typeof r!=='object'||!REPEAT_UNITS.includes(r.unit)||!Number.isInteger(r.interval)||r.interval<1||r.interval>365||(r.until&&(!parsePlannerDate(r.until)||r.until<anchor))||(r.skip!=null&&(!Array.isArray(r.skip)||r.skip.length>2000||r.skip.some(s=>!parsePlannerDate(s))))){if(strict)throw Error('Invalid repeating event in backup.');return null;}
+ return {unit:r.unit,interval:r.interval,until:r.until||'',skip:[...new Set(r.skip||[])].sort()};
+}
+function repeatDate(anchor,r,i){if(r.unit==='day'||r.unit==='week')return dateAdd(anchor,i*r.interval*(r.unit==='week'?7:1));return anchoredMonth(anchor,i*r.interval*(r.unit==='year'?12:1));}
+function firstIndex(anchor,r,target){if(r.unit==='day'||r.unit==='week')return Math.max(0,Math.ceil((dayNumber(target)-dayNumber(anchor))/(r.interval*(r.unit==='week'?7:1))));const months=(target.getFullYear()-anchor.getFullYear())*12+target.getMonth()-anchor.getMonth();return Math.max(0,Math.floor(months/(r.interval*(r.unit==='year'?12:1))));}
+function nextOccurrence(e,from){
+ const a=parsePlannerDate(e?.date);if(!a||!from)return null;
+ const r=readRepeat(e.repeat,e.date),key=plannerDateKey(from);if(!r)return e.date>=key?a:null;
+ const skips=new Set(r.skip);let i=firstIndex(a,r,from);
+ for(let n=0;n<=skips.size+2;n++,i++){const d=repeatDate(a,r,i),k=plannerDateKey(d);if(!Number.isFinite(d.getTime())||d.getFullYear()>9999||(r.until&&k>r.until))return null;if(k>=key&&!skips.has(k))return d;}
+ return null;
+}
+function occursOn(e,d){const n=nextOccurrence(e,d);return !!n&&plannerDateKey(n)===plannerDateKey(d);}
+function repeatLabel(r){return r?(r.interval===1?({day:'Daily',week:'Weekly',month:'Monthly',year:'Yearly'}[r.unit]):'Every '+r.interval+' '+r.unit+'s'):'';}
 function cpEl(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!=null)el.textContent=txt;return el;}
 function cpButton(cls,txt,fn){const b=cpEl('button',cls,txt);b.type='button';b.onclick=fn;return b;}
-function plannerStatus(msg){cp('cp-status').textContent=msg;}
-function plannerLock(b){plannerBusy=b;cp('cp-event-save').disabled=b;cp('cp-event-delete').disabled=b;cp('cp-event-form').querySelectorAll('input,textarea,select').forEach(e=>e.disabled=b);}
+function plannerStatus(msg,area='event'){cp('cp-status').textContent=area==='event'?msg:'';cp('cp-list-status').textContent=area==='list'?msg:'';}
+function plannerHasDraft(){return plannerDirty||taskDirty||categoryDirty;}
+function plannerLock(b){plannerBusy=b;['cp-event-form','cp-task-form','cp-category-form'].forEach(id=>cp(id).querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=b));if(!b)syncRepeatFields();}
 function plannerLabel(d,opts){return d.toLocaleDateString(undefined,opts);}
-function eventRows(d){const k=plannerDateKey(d);return plannerEvents.filter(e=>e&&e.date===k&&typeof e.title==='string').sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||a.title.localeCompare(b.title));}
-function eventTime(e){if(!/^\d{2}:\d{2}$/.test(e.time||''))return 'All day';const [h,m]=e.time.split(':').map(Number);return h<24&&m<60?new Date(2000,0,1,h,m).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'All day';}
-function tagStyle(el,e){el.style.setProperty('--tag-color',plannerTags[e.tag]||plannerTags.other);return el;}
-function eventCard(e,compact=false){const b=tagStyle(cpButton(compact?'cp-week-entry':'cp-event-card','',()=>editPlannerEvent(e)),e);b.append(cpEl('span','cp-event-time',eventTime(e)));const details=cpEl('span','cp-event-body');details.append(cpEl('strong','cp-event-title',e.title));if(!compact){details.append(cpEl('small','cp-event-tag',String(e.tag||'personal')));if(e.notes)details.append(cpEl('em','cp-event-notes',String(e.notes)));}b.append(details);return b;}
+function tagInfo(id){return BUILTIN_TAGS.find(t=>t.id===id)||plannerCategories.find(t=>t.id===id)||{id,name:String(id||'Personal'),color:'#a2b6bd'};}
+function eventRows(d){const k=plannerDateKey(d);return plannerEvents.filter(e=>e&&typeof e.title==='string'&&occursOn(e,d)).map(e=>({...e,_record:e,_occurrenceDate:k})).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||a.title.localeCompare(b.title));}
+function eventTime(e){if(!validTime(e.time))return 'All day';const [h,m]=e.time.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
+function tagStyle(el,e){el.style.setProperty('--tag-color',tagInfo(e.tag).color);return el;}
+function eventCard(e,compact=false){const b=tagStyle(cpButton(compact?'cp-week-entry':'cp-event-card','',()=>editPlannerEvent(e)),e);b.append(cpEl('span','cp-event-time',eventTime(e)));const details=cpEl('span','cp-event-body'),r=readRepeat(e.repeat,e.date);details.append(cpEl('strong','cp-event-title',e.title));if(!compact){details.append(cpEl('small','cp-event-tag',tagInfo(e.tag||'personal').name+(r?' · '+repeatLabel(r):'')+(e.reminder!=null&&validTime(e.time)?' · Reminder':'')));if(e.notes)details.append(cpEl('em','cp-event-notes',String(e.notes)));}b.append(details);return b;}
 function selectDay(d){plannerSelected=localDay(d);renderPlanner();}
 function setPlannerView(v){if(['month','week','day'].includes(v)){plannerView=v;renderPlanner();}}
-function goPlannerToday(){selectDay(new Date());}
-function navPlanner(n){const d=plannerSelected;if(plannerView==='month'){const t=new Date(d.getFullYear(),d.getMonth()+n,1,12),max=new Date(t.getFullYear(),t.getMonth()+1,0,12).getDate();t.setDate(Math.min(d.getDate(),max));selectDay(t);}else selectDay(dateAdd(d,n*(plannerView==='week'?7:1)));}
+function goPlannerToday(){plannerView='day';taskScope='day';selectDay(new Date());}
+function navPlanner(n){const d=plannerSelected;if(plannerView==='month')selectDay(anchoredMonth(d,n));else selectDay(dateAdd(d,n*(plannerView==='week'?7:1)));}
 function renderPlanner(){
  const d=plannerSelected,k=plannerDateKey(d),today=plannerDateKey(new Date()),g=cp('cp-grid');if(!g)return;
  g.className='cp-'+plannerView;g.replaceChildren();document.querySelectorAll('[data-cp-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cpView===plannerView)));
@@ -2938,34 +2986,185 @@ function renderPlanner(){
   for(let i=0;i<7;i++){const v=dateAdd(start,i),col=cpEl('div','cp-week-col'),b=cpButton('cp-week-header','',()=>selectDay(v));b.setAttribute('aria-pressed',String(plannerDateKey(v)===k));b.append(cpEl('span','',plannerLabel(v,{weekday:'short'})),cpEl('strong','',v.getDate()));col.append(b);eventRows(v).forEach(e=>col.append(eventCard(e,true)));g.append(col);}
  }else{cp('cp-calendar-title').textContent=plannerLabel(d,{month:'long',day:'numeric',year:'numeric'});if(!rows.length)g.append(cpEl('p','cp-empty','Nothing planned for this day.'));else rows.forEach(e=>g.append(eventCard(e)));}
  cp('cp-selected-title').textContent=plannerLabel(d,{weekday:'long',month:'short',day:'numeric'});cp('cp-selected-count').textContent=rows.length+' '+(rows.length===1?'event':'events');const a=cp('cp-agenda-list');a.replaceChildren();a.hidden=plannerView==='day';if(!rows.length)a.append(cpEl('p','cp-empty','Nothing scheduled.'));else rows.forEach(e=>a.append(eventCard(e)));
- const t=cp('cp-task-list');t.replaceChildren();const list=plannerTasks.filter(x=>x&&typeof x.text==='string');cp('cp-task-count').textContent=list.filter(x=>x.done).length+' / '+list.length+' done';
- if(!list.length)t.append(cpEl('p','cp-empty','No tasks yet.'));
- list.forEach(x=>{const row=cpEl('div','cp-task'+(x.done?' done':'')),check=cpEl('input','cp-task-check');check.type='checkbox';check.checked=!!x.done;check.setAttribute('aria-label','Complete '+x.text);check.onchange=()=>changePlannerTask(x,{...x,done:check.checked});row.append(check,cpEl('span','cp-task-text',x.text),cpButton('cp-task-action','✎',()=>editPlannerTask(x)),cpButton('cp-task-action','×',()=>removePlannerTask(x)));row.lastChild.setAttribute('aria-label','Delete '+x.text);row.children[2].setAttribute('aria-label','Edit '+x.text);t.append(row);});
+ renderPlannerTasks();renderPlannerSearch();renderCategories();updateTodaySummary();
 }
-async function plannerRead(){const db=await dbPromise;return new Promise((resolve,reject)=>{const tx=db.transaction(['events','todos'],'readonly'),er=tx.objectStore('events').getAll(),tr=tx.objectStore('todos').getAll();tx.oncomplete=()=>resolve([er.result,tr.result]);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Read failed'));});}
-let plannerReadSeq=0;async function loadPlannerData(){const seq=++plannerReadSeq;try{const [events,tasks]=await plannerRead();if(seq!==plannerReadSeq)return false;plannerEvents=events;plannerTasks=tasks;plannerReady=true;renderPlanner();return true;}catch(e){plannerReady=false;plannerStatus('Planner storage unavailable. No saved items were changed.');return false;}}
+function updateTodaySummary(){const now=new Date(),k=plannerDateKey(now),e=eventRows(now).length,t=plannerTasks.filter(t=>!t.done&&t.due&&t.due<=k).length;cp('cp-today-summary').textContent=e+' '+(e===1?'event':'events')+' today · '+t+' '+(t===1?'task':'tasks')+' to consider';}
+function setTaskScope(v){taskScope=v==='day'?'day':'all';renderPlannerTasks();}
+function renderPlannerTasks(){
+ const t=cp('cp-task-list'),k=plannerDateKey(plannerSelected);t.replaceChildren();
+ cp('cp-task-scope').value=taskScope;
+ const list=plannerTasks.filter(x=>x&&typeof x.text==='string'&&(taskScope==='all'||(!x.due&&!x.done)||x.due===k||(!x.done&&x.due<k&&x.due)));
+ list.sort((a,b)=>Number(!!a.done)-Number(!!b.done)||String(a.due||'9999').localeCompare(String(b.due||'9999')));
+ cp('cp-task-count').textContent=list.filter(x=>x.done).length+' / '+list.length+' done';
+ if(!list.length)t.append(cpEl('p','cp-empty',taskScope==='day'?'Nothing on this list for the day.':'No tasks yet.'));
+ list.forEach(x=>{
+  const row=cpEl('div','cp-task'+(x.done?' done':'')),check=cpEl('input','cp-task-check');check.type='checkbox';check.checked=!!x.done;check.setAttribute('aria-label','Complete '+x.text);check.onchange=()=>changePlannerTask(x,{...x,done:check.checked});
+  const body=cpEl('div','cp-task-content'),title=cpEl('span','cp-task-text',x.text);body.append(title);
+  const due=parsePlannerDate(x.due);if(due)body.append(cpEl('small','cp-task-date',(x.due<k&&!x.done?'Carry forward · ':'')+plannerLabel(due,{month:'short',day:'numeric',year:due.getFullYear()===new Date().getFullYear()?undefined:'numeric'})));
+  const edit=cpButton('cp-task-action','✎',()=>editPlannerTask(x));edit.setAttribute('aria-label','Edit or reschedule '+x.text);
+  const del=cpButton('cp-task-action','×',()=>removePlannerTask(x));del.setAttribute('aria-label','Delete '+x.text);row.append(check,body,edit,del);t.append(row);
+ });
+}
+function renderPlannerSearch(){
+ const box=cp('cp-search-results'),q=cp('cp-search').value.trim().toLocaleLowerCase();box.replaceChildren();box.hidden=!q;if(!q)return;
+ const now=localDay(new Date()),matches=plannerEvents.filter(e=>e&&typeof e.title==='string'&&[e.title,e.notes,tagInfo(e.tag).name].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
+ const result=matches.map(e=>({e,date:nextOccurrence(e,now)||parsePlannerDate(e.date)})).filter(x=>x.date).sort((a,b)=>a.date-b.date);
+ if(!result.length){box.append(cpEl('p','cp-empty','No matching events.'));return;}
+ box.append(cpEl('p','cp-search-count',result.length+' '+(result.length===1?'match':'matches')+(result.length>40?' · showing 40':'')));
+ result.slice(0,40).forEach(({e,date})=>{const b=tagStyle(cpButton('cp-search-result','',async()=>{if(plannerBusy||!await plannerCanLeave())return;closePlannerEvent();selectDay(date);plannerView='day';renderPlanner();fillPlannerEvent(e,plannerDateKey(date));}),e);b.append(cpEl('strong','',e.title),cpEl('small','',plannerLabel(date,{month:'short',day:'numeric',year:'numeric'})+(readRepeat(e.repeat,e.date)?' · '+repeatLabel(readRepeat(e.repeat,e.date)):'')));box.append(b);});
+}
+function refreshTagSelect(selected){
+ const tag=cp('cp-event-tag'),value=selected??tag.value;tag.replaceChildren();
+ [...BUILTIN_TAGS,...plannerCategories].forEach(c=>{const o=cpEl('option','',c.name);o.value=c.id;tag.append(o);});
+ if(value&&!Array.from(tag.options).some(o=>o.value===value)){const o=cpEl('option','',String(value));o.value=value;tag.append(o);}tag.value=value||'personal';
+}
+function renderCategories(){
+ refreshTagSelect();const list=cp('cp-category-list');list.replaceChildren();
+ if(!plannerCategories.length){list.append(cpEl('p','cp-empty','Add a category that fits your life.'));return;}
+ for(const c of plannerCategories){const row=cpEl('div','cp-category-row');const dot=cpEl('span','cp-category-swatch');dot.style.backgroundColor=c.color;const name=cpEl('span','',c.name),edit=cpButton('cp-task-action','✎',()=>beginCategoryEdit(c)),del=cpButton('cp-task-action','×',()=>removeCategory(c));edit.setAttribute('aria-label','Edit '+c.name);del.setAttribute('aria-label','Remove '+c.name);row.append(dot,name,edit,del);list.append(row);}
+}
+function validateCategories(list,strict=false){
+ if(list==null)return [];
+ if(!Array.isArray(list)||list.length>100){if(strict)throw Error('Invalid categories in backup.');return [];}
+ const out=[],seen=new Set(BUILTIN_TAGS.map(x=>x.id));
+ for(const c of list){if(!c||typeof c.id!=='string'||!/^custom-[a-zA-Z0-9_-]{1,80}$/.test(c.id)||seen.has(c.id)||typeof c.name!=='string'||!c.name.trim()||c.name.length>50||typeof c.color!=='string'||!/^#[0-9a-fA-F]{6}$/.test(c.color)){if(strict)throw Error('Invalid category in backup.');continue;}seen.add(c.id);out.push({id:c.id,name:c.name,color:c.color.toLowerCase()});}
+ return out;
+}
+async function plannerRead(){const db=await dbPromise;return new Promise((resolve,reject)=>{const tx=db.transaction(['events','todos','media'],'readonly'),er=tx.objectStore('events').getAll(),tr=tx.objectStore('todos').getAll(),cr=tx.objectStore('media').get(CATEGORY_KEY);tx.oncomplete=()=>resolve([er.result,tr.result,validateCategories(cr.result,true)]);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Read failed'));});}
+async function loadPlannerData(){const seq=++plannerReadSeq;try{const [events,tasks,categories]=await plannerRead();if(seq!==plannerReadSeq)return false;plannerEvents=events;plannerTasks=tasks;plannerCategories=categories;plannerReady=true;renderPlanner();checkPlannerReminders();return true;}catch(e){if(seq===plannerReadSeq){plannerReady=false;plannerStatus('Planner storage unavailable. No saved items were changed.');}return false;}}
 async function plannerWrite(store,action,record,expected){
  const db=await dbPromise;return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite'),s=tx.objectStore(store);let stale=false;tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(Error(stale?'This item changed in another window. Reopen it and try again.':'Storage write failed.'));if(action==='add')s.add(record);else{const req=s.get(expected.id);req.onsuccess=()=>{if(JSON.stringify(req.result)!==JSON.stringify(expected)){stale=true;tx.abort();return;}if(action==='delete')s.delete(expected.id);else s.put(record);};}});
 }
 async function plannerCanLeave(){return !plannerDirty||await somniaConfirm('Discard changes?','This event has unsaved changes. Discard them?','DISCARD');}
-function fillPlannerEvent(e){plannerEditing=e;plannerDirty=false;const tag=cp('cp-event-tag');tag.querySelectorAll('[data-legacy]').forEach(n=>n.remove());if(e?.tag&&!Array.from(tag.options).some(o=>o.value===e.tag)){const o=cpEl('option','',String(e.tag));o.value=e.tag;o.dataset.legacy='1';tag.append(o);}cp('cp-event-title').value=e?.title||'';cp('cp-event-date').value=e?.date||plannerDateKey(plannerSelected);cp('cp-event-time').value=e?.time||'';tag.value=e?.tag||'personal';cp('cp-event-notes').value=e?.notes||'';cp('cp-form-title').textContent=e?'Edit event':'New event';cp('cp-event-delete').hidden=!e;cp('cp-event-form').hidden=false;cp('cp-event-title').focus();}
+function syncRepeatFields(){
+ const r=cp('cp-repeat-unit').value,repeat=r!=='none';cp('cp-repeat-fields').hidden=!repeat;cp('cp-repeat-interval').disabled=!repeat||plannerBusy;cp('cp-repeat-until').disabled=!repeat||plannerBusy;
+ const time=cp('cp-event-time').value;cp('cp-event-reminder').disabled=!validTime(time)||plannerBusy;
+}
+function updateEventOptions(){plannerDirty=true;syncRepeatFields();}
+function fillPlannerEvent(e,occurrence=null){
+ plannerEditing=e;plannerOccurrence=occurrence||e?.date||plannerDateKey(plannerSelected);plannerDirty=false;
+ refreshTagSelect(e?.tag||'personal');cp('cp-event-title').value=e?.title||'';cp('cp-event-date').value=e?.date||plannerDateKey(plannerSelected);cp('cp-event-time').value=e?.time||'';cp('cp-event-notes').value=e?.notes||'';
+ const r=readRepeat(e?.repeat,e?.date);cp('cp-repeat-unit').value=r?.unit||'none';cp('cp-repeat-interval').value=r?.interval||1;cp('cp-repeat-until').value=r?.until||'';cp('cp-event-reminder').value=REMINDER_MINUTES.includes(e?.reminder)?String(e.reminder):'none';syncRepeatFields();
+ cp('cp-form-title').textContent=e?(r?'Edit repeating series':'Edit event'):'New event';cp('cp-event-delete').hidden=!e;cp('cp-event-delete').textContent=r?'Delete series':'Delete';cp('cp-event-skip').hidden=!r||!occurrence||!parsePlannerDate(occurrence)||!occursOn(e,parsePlannerDate(occurrence));
+ cp('cp-series-note').hidden=!r;cp('cp-series-note').textContent=r?'Changes apply to the entire series. Date is the original start date. To remove just '+plannerLabel(parsePlannerDate(plannerOccurrence),{month:'short',day:'numeric'})+', use Skip this date.':'';
+ cp('cp-event-form').hidden=false;cp('cp-event-title').focus({preventScroll:true});cp('cp-event-form').scrollIntoView({block:'nearest',behavior:'auto'});
+}
 async function newPlannerEvent(){if(!plannerReady||plannerBusy||!await plannerCanLeave())return;fillPlannerEvent(null);}
-async function editPlannerEvent(e){if(plannerBusy||!await plannerCanLeave())return;fillPlannerEvent(e);}
-function closePlannerEvent(){plannerDirty=false;plannerEditing=null;cp('cp-event-form').hidden=true;}
+async function editPlannerEvent(e){if(!plannerReady||plannerBusy||!await plannerCanLeave())return;fillPlannerEvent(e._record||e,e._occurrenceDate||e.date);}
+function closePlannerEvent(){plannerDirty=false;plannerEditing=null;plannerOccurrence=null;cp('cp-event-form').hidden=true;}
 async function cancelPlannerEvent(){if(!plannerBusy&&await plannerCanLeave())closePlannerEvent();}
-async function savePlannerEvent(){if(plannerBusy||!plannerReady)return;const title=cp('cp-event-title').value.trim(),date=cp('cp-event-date').value,time=cp('cp-event-time').value;if(!title||!parsePlannerDate(date)){plannerStatus('Enter a title and valid date.');return;}const old=plannerEditing,record={...(old||{}),id:old?.id??schedId(),title,date,time,tag:cp('cp-event-tag').value,notes:cp('cp-event-notes').value};plannerLock(true);try{await plannerWrite('events',old?'put':'add',record,old);closePlannerEvent();plannerSelected=parsePlannerDate(date);if(await loadPlannerData())plannerStatus('Event saved on this device.');}catch(e){plannerStatus(e.message);}finally{plannerLock(false);}}
-async function deletePlannerEvent(){if(plannerBusy||!plannerEditing||!await somniaConfirm('Delete this event?','This event will be removed from this device.'))return;const old=plannerEditing;plannerLock(true);try{await plannerWrite('events','delete',null,old);closePlannerEvent();if(await loadPlannerData())plannerStatus('Event deleted.');}catch(e){plannerStatus(e.message);}finally{plannerLock(false);}}
-async function taskWrite(action,record,old){if(plannerBusy||!plannerReady){renderPlanner();return false;}plannerLock(true);try{await plannerWrite('todos',action,record,old);if(await loadPlannerData())plannerStatus('Task log saved.');return true;}catch(e){plannerStatus(e.message);renderPlanner();return false;}finally{plannerLock(false);}}
-async function addPlannerTask(){const field=cp('cp-task-title'),text=field.value.trim();if(text&&await taskWrite('add',{id:schedId(),text,done:false},null)&&field.value.trim()===text)field.value='';}
-function changePlannerTask(old,record){return taskWrite('put',record,old);}
-async function editPlannerTask(old){if(plannerBusy)return;const text=await somniaPrompt('Edit task','Change the task description.',old.text);if(typeof text==='string'&&text.trim())await changePlannerTask(old,{...old,text:text.trim().slice(0,180)});}
-async function removePlannerTask(old){if(!plannerBusy&&await somniaConfirm('Delete task?','Remove this task from the log?'))await taskWrite('delete',null,old);}
-async function exportPlanner(){if(plannerBusy)return;plannerLock(true);try{const [events,todos]=await plannerRead();const blob=new Blob([JSON.stringify({type:'somnia_planner',version:1,events,todos},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SomniaScheds-'+plannerDateKey(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);plannerStatus('Planner backup exported. Keep it somewhere safe.');}catch(e){plannerStatus('Backup could not be created.');}finally{plannerLock(false);}}
-async function importPlanner(input){const file=input.files?.[0];input.value='';if(!file||plannerBusy||!plannerReady)return;if(file.size>16*1024*1024){plannerStatus('Backup too large.');return;}plannerLock(true);try{const pack=JSON.parse(await file.text());if(pack.type!=='somnia_planner'||!Array.isArray(pack.events)||!Array.isArray(pack.todos)||pack.events.length+pack.todos.length>20000)throw Error('Invalid planner backup.');const vid=id=>typeof id==='string'&&id.length<=200&&id.length>0||typeof id==='number'&&Number.isFinite(id);const events=pack.events.map(e=>{if(!e||!vid(e.id)||typeof e.title!=='string'||!e.title.trim()||e.title.length>160||!parsePlannerDate(e.date)||e.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time))throw Error('Invalid event in backup.');return {id:e.id,title:e.title,date:e.date,time:e.time||'',tag:String(e.tag||'personal').slice(0,80),notes:String(e.notes||'').slice(0,4000)};});const todos=pack.todos.map(t=>{if(!t||!vid(t.id)||typeof t.text!=='string'||!t.text.trim()||t.text.length>180)throw Error('Invalid task in backup.');return {id:t.id,text:t.text,done:!!t.done};});if(!await somniaConfirm('Import planner backup?','Events and tasks will be merged. Existing items will not be overwritten.','IMPORT'))return;
- const db=await dbPromise;let added=0;await new Promise((resolve,reject)=>{const tx=db.transaction(['events','todos'],'readwrite');tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(Error('Import failed. Existing data was retained.'));for(const [store,rows] of [['events',events],['todos',todos]]){const s=tx.objectStore(store),q=s.getAll();q.onsuccess=()=>{const map=new Map(q.result.map(r=>[r.id,r]));for(const r of rows){const old=map.get(r.id);if(old&&Object.keys(r).every(k=>JSON.stringify(r[k])===JSON.stringify(old[k]??(k==='notes'?'':old[k]))))continue;const next=old?{...r,id:schedId()}:r;map.set(next.id,next);s.add(next);added++;}};}});
- if(await loadPlannerData())plannerStatus('Imported '+added+' new items. Existing items retained.');}catch(e){plannerStatus(e.message||'Import failed.');}finally{plannerLock(false);}}
-window.addEventListener('focus',()=>{if(plannerReady&&!plannerBusy)loadPlannerData();});
-window.addEventListener('beforeunload',e=>{if(plannerDirty||plannerBusy){e.preventDefault();e.returnValue='';}});
+async function savePlannerEvent(){
+ if(plannerBusy||!plannerReady)return;const title=cp('cp-event-title').value.trim(),date=cp('cp-event-date').value,time=cp('cp-event-time').value;
+ if(!title||!parsePlannerDate(date)||(time&&!validTime(time))){plannerStatus('Enter a title and valid date and time.');return;}
+ const old=plannerEditing,oldRepeat=readRepeat(old?.repeat,old?.date),unit=cp('cp-repeat-unit').value,interval=Number(cp('cp-repeat-interval').value),until=cp('cp-repeat-until').value;
+ const record={...(old||{}),id:old?.id??schedId(),title,date,time,tag:cp('cp-event-tag').value,notes:cp('cp-event-notes').value},reminder=Number(cp('cp-event-reminder').value);
+ if(unit!=='none'){try{record.repeat=readRepeat({unit,interval,until,skip:(oldRepeat?.skip||[]).filter(k=>k>=date&&(!until||k<=until))},date,true);}catch(e){plannerStatus('Check the repeat interval and end date.');return;}}else delete record.repeat;
+ if(time&&cp('cp-event-reminder').value!=='none'&&REMINDER_MINUTES.includes(reminder))record.reminder=reminder;else delete record.reminder;
+ if(oldRepeat&&!record.repeat&&!await somniaConfirm('Stop repeating?','Only the original event will remain.','STOP REPEATING'))return;
+ const which=parsePlannerDate(plannerOccurrence);plannerLock(true);
+ try{await plannerWrite('events',old?'put':'add',record,old);closePlannerEvent();plannerSelected=which&&occursOn(record,which)?which:parsePlannerDate(date);if(await loadPlannerData())plannerStatus('Event saved on this device.');}catch(e){plannerStatus(e.message);}finally{plannerLock(false);}
+}
+async function deletePlannerEvent(){if(plannerBusy||!plannerEditing)return;const old=plannerEditing,r=readRepeat(old.repeat,old.date);if(!await somniaConfirm(r?'Delete entire series?':'Delete this event?',r?'Every occurrence will be removed. To remove just one occurrence, use Skip this date.':'This event will be removed from this device.',r?'DELETE SERIES':'DELETE'))return;plannerLock(true);try{await plannerWrite('events','delete',null,old);closePlannerEvent();if(await loadPlannerData())plannerStatus('Event deleted.');}catch(e){plannerStatus(e.message);}finally{plannerLock(false);}}
+async function skipPlannerDate(){const old=plannerEditing,key=plannerOccurrence,r=readRepeat(old?.repeat,old?.date),d=parsePlannerDate(key);if(plannerBusy||!old||!r||!d||!occursOn(old,d))return;if(r.skip.length>=2000){plannerStatus('This series has reached its skipped-date limit.');return;}if(!await somniaConfirm('Skip this date?','Remove only '+plannerLabel(d,{dateStyle:'long'})+'. The other dates in the series will stay.','SKIP DATE'))return;plannerLock(true);try{await plannerWrite('events','put',{...old,repeat:{...r,skip:[...new Set([...r.skip,key])].sort()}},old);closePlannerEvent();if(await loadPlannerData())plannerStatus('Just this date was skipped.');}catch(e){plannerStatus(e.message);}finally{plannerLock(false);}}
+async function taskWrite(action,record,old){if(plannerBusy||!plannerReady){renderPlannerTasks();return false;}plannerLock(true);try{await plannerWrite('todos',action,record,old);if(await loadPlannerData())plannerStatus('Task log saved.','list');return true;}catch(e){plannerStatus(e.message,'list');renderPlannerTasks();return false;}finally{plannerLock(false);}}
+function taskFormReset(){taskEditing=null;taskDirty=false;cp('cp-task-title').value='';cp('cp-task-due').value='';cp('cp-task-submit').textContent='＋';cp('cp-task-submit').setAttribute('aria-label','Add task');cp('cp-task-cancel').hidden=true;cp('cp-task-tomorrow').hidden=true;cp('cp-task-edit-note').hidden=true;}
+async function addPlannerTask(){const text=cp('cp-task-title').value.trim(),due=cp('cp-task-due').value;if(!text||due&&!parsePlannerDate(due)){plannerStatus('Enter a task and valid date.','list');return;}const old=taskEditing,next={...(old||{}),id:old?.id??schedId(),text,done:!!old?.done};if(due)next.due=due;else delete next.due;if(await taskWrite(old?'put':'add',next,old))taskFormReset();}
+async function changePlannerTask(old,record){const ok=await taskWrite('put',record,old);if(ok&&taskEditing?.id===old.id)taskEditing=record;return ok;}
+async function editPlannerTask(old){if(plannerBusy||taskDirty&&!await somniaConfirm('Discard task draft?','Your current task draft has unsaved changes.','DISCARD'))return;taskEditing=old;taskDirty=false;cp('cp-task-title').value=old.text;cp('cp-task-due').value=old.due||'';cp('cp-task-submit').textContent='Save';cp('cp-task-submit').setAttribute('aria-label','Save task');cp('cp-task-cancel').hidden=false;cp('cp-task-tomorrow').hidden=false;cp('cp-task-edit-note').hidden=false;cp('cp-task-title').focus({preventScroll:true});cp('cp-task-form').scrollIntoView({block:'nearest'});}
+async function cancelTaskEdit(){if(!taskDirty||await somniaConfirm('Discard task draft?','This draft has not been saved.','DISCARD'))taskFormReset();}
+function moveTaskTomorrow(){cp('cp-task-due').value=plannerDateKey(dateAdd(new Date(),1));taskDirty=true;}
+async function removePlannerTask(old){if(!plannerBusy&&await somniaConfirm('Delete task?','Remove this task from the log?','DELETE')){if(await taskWrite('delete',null,old)&&taskEditing?.id===old.id)taskFormReset();}}
+async function beginCategoryEdit(c){if(plannerBusy||categoryDirty&&!await somniaConfirm('Discard category draft?','The category draft has not been saved.','DISCARD'))return;categoryEditing=c;categoryDirty=false;cp('cp-category-name').value=c.name;cp('cp-category-color').value=c.color;cp('cp-category-save').textContent='Save';cp('cp-category-cancel').hidden=false;cp('cp-category-name').focus();}
+function resetCategoryForm(){categoryEditing=null;categoryDirty=false;cp('cp-category-name').value='';cp('cp-category-color').value='#dfc18a';cp('cp-category-save').textContent='Add';cp('cp-category-cancel').hidden=true;}
+async function cancelCategoryEdit(){if(!categoryDirty||await somniaConfirm('Discard category draft?','The category draft has not been saved.','DISCARD'))resetCategoryForm();}
+async function writeCategory(action,c,old){
+ const db=await dbPromise;return new Promise((resolve,reject)=>{const tx=db.transaction(['media','events'],'readwrite'),s=tx.objectStore('media'),events=tx.objectStore('events'),q=s.get(CATEGORY_KEY),er=events.getAll();let why='Category change could not be saved.',loaded=0;
+ tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(Error(why));
+ function apply(){if(++loaded!==2)return;try{const current=validateCategories(q.result,true),same=current.find(x=>x.id===old?.id);if(old&&JSON.stringify(same)!==JSON.stringify(old))throw Error('This category changed in another window.');let next;
+ if(action==='delete'){if(er.result.some(e=>e.tag===old.id))throw Error('This category is used by an event. Change the event category before removing it.');next=current.filter(x=>x.id!==old.id);}
+ else{if(current.some(x=>x.id!==c.id&&x.name.toLocaleLowerCase()===c.name.toLocaleLowerCase())||BUILTIN_TAGS.some(x=>x.name.toLocaleLowerCase()===c.name.toLocaleLowerCase()))throw Error('Choose a different category name.');next=old?current.map(x=>x.id===old.id?c:x):[...current,c];}
+ validateCategories(next,true);s.put(next,CATEGORY_KEY);}catch(e){why=e.message;tx.abort();}}
+ q.onsuccess=apply;er.onsuccess=apply;});
+}
+async function saveCategory(){if(plannerBusy||!plannerReady)return;const name=cp('cp-category-name').value.trim(),color=cp('cp-category-color').value;if(!name)return;const old=categoryEditing,c={id:old?.id||'custom-'+schedId(),name,color};plannerLock(true);try{await writeCategory('save',c,old);resetCategoryForm();await loadPlannerData();plannerStatus('Category saved.','list');}catch(e){plannerStatus(e.message,'list');}finally{plannerLock(false);}}
+async function removeCategory(c){if(!cp('cp-event-form').hidden&&cp('cp-event-tag').value===c.id){plannerStatus('Choose another category for the open event before removing it.','list');return;}if(plannerBusy||!await somniaConfirm('Remove category?','Only unused custom categories can be removed.','REMOVE'))return;plannerLock(true);try{await writeCategory('delete',null,c);if(categoryEditing?.id===c.id)resetCategoryForm();await loadPlannerData();plannerStatus('Category removed.','list');}catch(e){plannerStatus(e.message,'list');}finally{plannerLock(false);}}
+// Backups v2 keep recurring series, skipped dates, reminder settings, task dates, and custom categories.
+function normalizeEvent(e){
+ if(!e||!validId(e.id)||typeof e.title!=='string'||!e.title.trim()||e.title.length>160||!parsePlannerDate(e.date)||(e.time&&!validTime(e.time))||(e.notes!=null&&(typeof e.notes!=='string'||e.notes.length>4000))||(e.tag!=null&&(typeof e.tag!=='string'||e.tag.length>80)))throw Error('Invalid event in backup.');
+ const out={id:e.id,title:e.title,date:e.date,time:e.time||'',tag:e.tag||'personal',notes:e.notes||''},r=readRepeat(e.repeat,e.date,true);if(r)out.repeat=r;
+ if(e.reminder!=null){if(!validTime(out.time)||!REMINDER_MINUTES.includes(e.reminder))throw Error('Invalid reminder in backup.');out.reminder=e.reminder;}
+ return out;
+}
+function normalizeTask(t){
+ if(!t||!validId(t.id)||typeof t.text!=='string'||!t.text.trim()||t.text.length>180||t.due&&!parsePlannerDate(t.due))throw Error('Invalid task in backup.');
+ const out={id:t.id,text:t.text,done:!!t.done};if(t.due)out.due=t.due;return out;
+}
+function sameRow(a,b,normalizer,ignoreId=false){try{const x=normalizer(a),y=normalizer(b);if(ignoreId){delete x.id;delete y.id;}return JSON.stringify(x)===JSON.stringify(y);}catch(e){return false;}}
+async function exportPlanner(){
+ if(plannerBusy)return;plannerLock(true);try{const [events,todos,categories]=await plannerRead();const blob=new Blob([JSON.stringify({type:'somnia_planner',version:2,events,todos,categories},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SomniaScheds-'+plannerDateKey(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);plannerStatus('Planner backup exported. Keep it somewhere safe.','list');}catch(e){plannerStatus('Backup could not be created.','list');}finally{plannerLock(false);}
+}
+function validatePlannerPack(pack){
+ if(!pack||pack.type!=='somnia_planner'||(pack.version!=null&&![1,2].includes(pack.version))||!Array.isArray(pack.events)||!Array.isArray(pack.todos)||pack.events.length+pack.todos.length>20000)throw Error('Invalid planner backup.');
+ return {events:pack.events.map(normalizeEvent),todos:pack.todos.map(normalizeTask),categories:validateCategories(pack.categories,true)};
+}
+function mergeCategories(existing,incoming){
+ const categories=existing.slice(),map=new Map();
+ for(const c of incoming){const same=categories.find(x=>x.id===c.id&&x.name===c.name&&x.color===c.color)||categories.find(x=>x.name===c.name&&x.color===c.color);
+  if(same){map.set(c.id,same.id);continue;}
+  const id=categories.some(x=>x.id===c.id)?'custom-'+schedId():c.id;categories.push({...c,id});map.set(c.id,id);
+ }
+ validateCategories(categories,true);return {categories,map};
+}
+function mergeRows(existing,incoming,normalizer){
+ const list=existing.slice(),byId=new Map(list.map(r=>[r.id,r])),added=[];
+ for(const r of incoming){const old=byId.get(r.id);if(old&&sameRow(old,r,normalizer))continue;
+  // For a conflicting identifier, keep both distinct versions. On repeated imports,
+  // do not add the same conflicting version again.
+  if(old&&list.some(x=>sameRow(x,r,normalizer,true)))continue;
+  const next=old?{...r,id:schedId()}:r;byId.set(next.id,next);list.push(next);added.push(next);
+ }
+ return added;
+}
+async function importPlanner(input){
+ const file=input.files?.[0];input.value='';if(!file||plannerBusy||!plannerReady)return;if(file.size>16*1024*1024){plannerStatus('Backup too large.','list');return;}
+ plannerLock(true);try{const {events,todos,categories}=validatePlannerPack(JSON.parse(await file.text()));if(!await somniaConfirm('Import planner backup?','Events, tasks and custom categories will be merged. Existing items will not be overwritten.','IMPORT'))return;
+ const db=await dbPromise;let added=0,categoryCount=0;
+ await new Promise((resolve,reject)=>{const tx=db.transaction(['events','todos','media'],'readwrite'),es=tx.objectStore('events'),ts=tx.objectStore('todos'),ms=tx.objectStore('media'),eq=es.getAll(),tq=ts.getAll(),cq=ms.get(CATEGORY_KEY);let completed=0,why='Import failed. Existing data was retained.';
+ tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(Error(why));function apply(){if(++completed!==3)return;try{const existing=validateCategories(cq.result,true),merged=mergeCategories(existing,categories);categoryCount=merged.categories.length-existing.length;
+ const mapped=events.map(e=>({...e,tag:merged.map.get(e.tag)||e.tag})),newEvents=mergeRows(eq.result,mapped,normalizeEvent),newTasks=mergeRows(tq.result,todos,normalizeTask);
+ for(const e of newEvents)es.add(e);for(const t of newTasks)ts.add(t);if(categoryCount)ms.put(merged.categories,CATEGORY_KEY);added=newEvents.length+newTasks.length;}catch(e){why=e.message;tx.abort();}}
+ eq.onsuccess=apply;tq.onsuccess=apply;cq.onsuccess=apply;});
+ if(await loadPlannerData())plannerStatus('Imported '+added+' new items and '+categoryCount+' categories. Existing items retained.','list');}catch(e){plannerStatus(e.message||'Import failed.','list');}finally{plannerLock(false);}
+}
+// Gentle, silent in-app reminders. No background notification or service worker alarm.
+let activePlannerReminder=null, acknowledgedReminders={};
+function reminderAckRead(){try{const raw=JSON.parse(localStorage.getItem(REMINDER_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw)){const cutoff=Date.now()-7*86400000;for(const [key,v] of Object.entries(raw))if(typeof v==='number'&&v>=cutoff)acknowledgedReminders[key]=v;}}catch(e){}}
+function reminderCandidates(now){
+ const rows=[],local=localDay(now),ms=now.getTime();
+ for(const offset of [-1,0,1,2])for(const e of eventRows(dateAdd(local,offset))){
+  if(!validTime(e.time)||!REMINDER_MINUTES.includes(e.reminder))continue;
+  const date=parsePlannerDate(e._occurrenceDate),[h,m]=e.time.split(':').map(Number);date.setHours(h,m,0,0);const start=date.getTime(),due=start-e.reminder*60000;
+  if(ms>=due&&ms<start+15*60000)rows.push({e,date,key:JSON.stringify([e.id,e._occurrenceDate,e.time,e.reminder]),start,due});
+ }
+ return rows.sort((a,b)=>a.start-b.start);
+}
+function checkPlannerReminders(){
+ const banner=cp('cp-reminder-banner');if(!banner||!plannerReady)return;
+ if(document.hidden||document.body.classList.contains('cloaked')||document.getElementById('somnia-dialog')?.classList.contains('active')){banner.hidden=true;return;}
+ reminderAckRead();const options=reminderCandidates(new Date()).filter(r=>!acknowledgedReminders[r.key]);
+ const next=options.find(r=>r.key===activePlannerReminder?.key)||options[0];activePlannerReminder=next||null;if(!next){banner.hidden=true;return;}
+ if(banner.hidden||banner.dataset.reminderKey!==next.key){banner.dataset.reminderKey=next.key;cp('cp-reminder-text').textContent=next.e.title+' · '+plannerLabel(next.date,{weekday:'short',month:'short',day:'numeric'})+' at '+eventTime(next.e);banner.hidden=false;}
+}
+function acknowledgeReminder(open=false){
+ const r=activePlannerReminder;if(!r)return;reminderAckRead();acknowledgedReminders[r.key]=Date.now();
+ try{const cutoff=Date.now()-7*86400000;const sorted=Object.entries(acknowledgedReminders).filter(([,v])=>v>=cutoff).sort((a,b)=>b[1]-a[1]).slice(0,2000);acknowledgedReminders=Object.fromEntries(sorted);localStorage.setItem(REMINDER_KEY,JSON.stringify(acknowledgedReminders));}catch(e){}
+ activePlannerReminder=null;cp('cp-reminder-banner').hidden=true;if(open&&!plannerBusy){plannerView='day';taskScope='day';selectDay(parsePlannerDate(r.e._occurrenceDate));openPlanner();}checkPlannerReminders();
+}
+window.addEventListener('focus',()=>{if(plannerReady&&!plannerBusy)loadPlannerData();else checkPlannerReminders();});
+window.addEventListener('storage',e=>{if(e.key===REMINDER_KEY)checkPlannerReminders();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&plannerReady&&!plannerBusy)loadPlannerData();else checkPlannerReminders();});
+setInterval(checkPlannerReminders,15000);
+window.addEventListener('beforeunload',e=>{if(plannerHasDraft()||plannerBusy){e.preventDefault();e.returnValue='';}});
 
         function safeSetSlider(id, value) {
             const el = document.getElementById(id);
@@ -3704,7 +3903,7 @@ body.drawer-open .menu-handle {visibility:hidden;opacity:0;pointer-events:none;}
 .cp-weekday{font:12px Georgia,serif;text-align:center;color:var(--frame-soft);align-self:center}
 .chron-planner .cp-cell{display:flex;align-items:flex-start;flex-direction:column;min-height:0;min-width:0;padding:8px 7px;gap:5px;border:1px solid #ffffff15;border-radius:7px;text-align:left;background:linear-gradient(130deg,#ffffff06,#0002);overflow:hidden}
 .chron-planner .cp-cell[aria-pressed=true]{border-color:var(--frame-gold);box-shadow:inset 0 0 0 1px var(--frame-line),0 0 12px #0003;background:#ffffff10}
-.chron-planner .cp-cell.cp-today .cp-cell.cp-outside{opacity:.45}.cp-cell.cp-outside[aria-pressed=true]{opacity:.8}.cp-task-action{background:#ffffff07;border:1px solid var(--frame-line);border-radius:5px;color:var(--frame-gold)!important}.chron-planner input,.chron-planner textarea{user-select:text}.chron-planner,.chron-planner *{box-sizing:border-box}.cp-date-number{border:1px solid var(--frame-gold);background:#ffffff0d;color:var(--frame-gold)}
+.cp-cell.cp-outside{opacity:.45}.cp-cell.cp-outside[aria-pressed=true]{opacity:.8}.cp-task-action{background:#ffffff07;border:1px solid var(--frame-line);border-radius:5px;color:var(--frame-gold)!important}.chron-planner input,.chron-planner textarea{user-select:text}.chron-planner,.chron-planner *{box-sizing:border-box}.chron-planner .cp-cell.cp-today .cp-date-number{border:1px solid var(--frame-gold);background:#ffffff0d;color:var(--frame-gold)}
 .cp-date-number{font:17px/1.2 'Times New Roman',Georgia,serif;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;border:1px solid transparent;flex:none}
 .cp-cell-events{display:flex;flex-direction:column;gap:4px;width:100%;min-width:0}
 .cp-mini{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11px/1.35 Georgia,serif;color:var(--frame-text);padding-left:5px;border-left:2px solid var(--tag-color,#d6b977)}
@@ -3760,6 +3959,41 @@ body.drawer-open .menu-handle {visibility:hidden;opacity:0;pointer-events:none;}
 }
 @media(max-width:360px){.cp-fields{grid-template-columns:1fr}.cp-views button{padding:6px 7px}.cp-brand h2{font-size:22px}.cp-emblem{display:none}}
 body.low-gpu .chron-planner{backdrop-filter:blur(8px)}
+
+/* Block 02: additions deliberately scoped to the Chronarium. */
+.cp-sr-only{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+.cp-quick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;align-items:stretch;margin:0 0 12px;flex:none}
+.chron-planner .cp-today-link{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:9px 11px;min-width:0}
+.cp-today-link span{font:15px Georgia,serif;color:var(--frame-gold)}
+.cp-today-link small{font:11px/1.35 Georgia,serif;color:var(--frame-soft)}
+.cp-search-label{display:flex;align-items:center;min-width:0}.cp-search-label input{margin:0!important}
+.cp-search-results{flex:none;max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:7px;border:1px solid var(--frame-line);border-radius:8px;background:#0002;margin-bottom:11px}
+.cp-search-count{font:12px Georgia,serif;color:var(--frame-soft);margin:2px 4px}
+.chron-planner .cp-search-result{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:39px;text-align:left;border:1px solid #ffffff18;border-left:3px solid var(--tag-color);border-radius:5px;padding:7px 9px;background:#ffffff06;overflow-wrap:anywhere}
+.cp-search-result strong{font:15px Georgia,serif}.cp-search-result small{font:11px Georgia,serif;color:var(--frame-soft)}
+.cp-event-form label small,.cp-help{font:11px/1.4 Georgia,serif;color:var(--frame-soft);margin:0}
+.cp-task-filter{display:flex;align-items:center;gap:8px;color:var(--frame-soft);font:12px Georgia,serif}
+.chron-planner .cp-task-filter select{flex:1;width:auto;padding:6px;font-size:12px}
+.cp-task-date-line{display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px;margin-top:7px}
+.cp-task-date-line label{display:flex;flex-direction:column;gap:4px;color:var(--frame-soft);font:11px Georgia,serif;flex:1;min-width:125px}
+.chron-planner .cp-task-date-line input{padding:7px;font-size:12px}
+.cp-task-content{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.cp-task-content small{font:11px/1.3 Georgia,serif;color:var(--frame-soft);overflow-wrap:anywhere}
+.cp-category-panel{border-top:1px solid var(--frame-line);padding:10px 0 13px;margin:0 0 6px}
+.cp-category-panel summary{cursor:pointer;font:15px Georgia,serif;color:var(--frame-gold);padding:4px 1px}
+.cp-category-list{display:flex;flex-direction:column;gap:5px;margin:8px 0}
+.cp-category-row{display:flex;align-items:center;gap:7px;border:1px solid #ffffff12;border-radius:6px;padding:5px}
+.cp-category-swatch{width:13px;height:13px;flex:none;border-radius:50%;border:1px solid #ffffff35}
+.cp-category-row span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere;font:13px Georgia,serif}
+.cp-category-row button{padding:5px 8px}
+.cp-category-form{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chron-planner .cp-category-form input[type=text],#cp-category-name{flex:1;width:auto;min-width:90px}
+.chron-planner .cp-category-form input[type=color]{flex:none;width:40px;height:38px;padding:3px;cursor:pointer}
+.cp-reminder-banner[hidden],body.cloaked .cp-reminder-banner{display:none!important}
+.cp-reminder-banner{position:fixed;z-index:500;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);width:max-content;display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--frame-line);border-radius:12px;background:#101a17ed;color:var(--frame-text);backdrop-filter:blur(14px);box-shadow:0 8px 30px #0008;font:14px Georgia,serif}
+.cp-reminder-banner div{min-width:0}.cp-reminder-banner strong{color:var(--frame-gold);font:15px Georgia,serif}.cp-reminder-banner p{margin:5px 0 0;line-height:1.3;overflow-wrap:anywhere}
+.cp-reminder-banner button{flex:none;border:1px solid var(--frame-line);border-radius:6px;background:#ffffff0b;color:var(--frame-gold);padding:9px;cursor:pointer;font:14px Georgia,serif}
+@media(max-width:700px){.cp-quick{margin-bottom:10px}.cp-today-link small{font-size:10px}.cp-search-results{max-height:160px}.cp-task-date-line{gap:5px}.cp-reminder-banner{gap:8px;padding:10px;max-width:calc(100vw - 16px)}}
 
 </style>
 <style>
@@ -3895,12 +4129,12 @@ body.low-gpu #glow-layer {filter:none!important}
   window.applySchedsUpdate=async function(){
     if(!registration?.waiting||applyRequested)return;
     if(typeof plannerBusy!=='undefined'&&plannerBusy){await somniaAlert('Wait a moment','Finish saving or importing your planner before updating.');return;}
-    if(typeof plannerDirty!=='undefined'&&plannerDirty){await somniaAlert('Save your event first','Your planner has unsaved changes. Save or discard them before applying an update.');return;}
+    if(typeof plannerHasDraft==='function'&&plannerHasDraft()){await somniaAlert('Save your changes first','Your planner has unsaved changes. Save or discard them before applying an update.');return;}
     if(typeof plannerBusy!=='undefined'&&(plannerBusy||mediaWriteBusy)){await somniaAlert('Storage in progress','Wait until the backup or upload finishes.');return;}
     if(packBusy){await somniaAlert('Download in progress','Wait for the offline download to finish before updating.');return;}
     const confirmed=await somniaConfirm('Apply update?','Scheds will reload. Current sounds, casting and running timers may stop; saved calendar events and tasks and personalization stay on this device.');
     if(!confirmed)return;
-    if(typeof plannerDirty!=='undefined'&&(plannerDirty||plannerBusy))return;
+    if(typeof plannerHasDraft==='function'&&(plannerHasDraft()||plannerBusy||mediaWriteBusy))return;
     applyRequested=true;say('pwa-update-status','Applying update…');
     try{registration.waiting.postMessage({type:'SKIP_WAITING'});}
     catch(e){applyRequested=false;say('pwa-update-status','Update not applied. Try again later.');}
