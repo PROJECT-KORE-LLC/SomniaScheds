@@ -1,5 +1,5 @@
 {
-  "id": "./",
+  "id": "/SomniaScheds/",
   "name": "SomniaScheds",
   "short_name": "Scheds",
   "description": "A private personal planner in a customizable ambient sanctuary.",
@@ -43,4 +43,3 @@
     }
   ]
 }
- 
