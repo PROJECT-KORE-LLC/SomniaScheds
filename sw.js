@@ -1,4 +1,4 @@
-/* SomniaScheds Block 03 — scoped offline PWA.
+/* SomniaScheds Block 04 — scoped offline PWA.
  * Update SHELL_VERSION whenever releasing a new app shell.
  * CacheStorage is origin-wide on GitHub Pages: never delete unrelated caches.
  */
@@ -6,9 +6,10 @@
 const ROOT = new URL(self.registration.scope);
 const ROOT_PATH = ROOT.pathname;
 const PREFIX = 'somniascheds-pwa:' + ROOT_PATH + ':';
-const SHELL_VERSION = '03.1';
+const SHELL_VERSION = '04.0';
 const SHELL_CACHE = PREFIX + 'shell-' + SHELL_VERSION;
-const ASSET_CACHE = PREFIX + 'assets-v1';
+const ASSET_CACHE = PREFIX + 'assets-v1'; // existing downloaded sounds remain
+const ART_CACHE = PREFIX + 'art-' + SHELL_VERSION;
 const shellFiles = ['index.html','manifest.json','icon1.0.png','icon1.0-192.png','icon1.0-180.png','icon1.0-48.png','icon1.0-maskable.png'];
 const imageFiles = ["library.png", "scheds1.png", "scheds2.png", "scheds3.png", "scheds4.png", "scheds5.png", "scheds6.png", "scheds7.png", "scheds8.png"];
 const audioFiles = ['binarymusicbox.mp3','cat.mp3','clock.mp3','crickets.mp3','darkmusic1.mp3','fire.mp3','frogs.mp3','musicbox1.mp3','musicbox2.mp3','musicbox3.mp3','owls.mp3','rain.mp3','raven.mp3','simmeringpot.mp3','teacup.mp3','thunder.mp3','waves.mp3','windchimes.mp3','winterwind.mp3','xmasmusicbox1.mp3','xmasmusicbox2.mp3','xmasmusicbox3.mp3'];
@@ -24,10 +25,14 @@ self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(SHELL_CACHE);
     await cache.addAll(shellFiles.map(file=>absoluteRequest(file,{cache:'reload'})));
-    // The first room must be available offline. This is the only large eager asset.
-    const res=await fetch(absoluteRequest('library.png',{cache:'reload'}));
-    if(!res.ok||res.status!==200)throw Error('Opening artwork unavailable');
-    await (await caches.open(ASSET_CACHE)).put(urlOf('library.png'),res);
+    // Artwork-only refresh: stage all nine new scenes before the update can
+    // activate. Existing audio and the previous worker stay untouched.
+    const art=await caches.open(ART_CACHE);
+    for(const file of imageFiles){
+      const res=await fetchTimed(absoluteRequest(file,{cache:'reload'}),25000);
+      if(!res.ok||res.status!==200)throw Error('Updated room artwork unavailable: '+file);
+      await art.put(urlOf(file),res);
+    }
     // No skipWaiting on update: existing pages may contain an unsaved planner draft.
   })());
 });
@@ -35,6 +40,10 @@ self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
     const keys=await caches.keys();
     await Promise.all(keys.filter(k=>(k.startsWith(PREFIX+'shell-')&&k!==SHELL_CACHE) || ['somniascheds-v3-library-librarian-static','somniascheds-v3-library-librarian-runtime'].includes(k)).map(k=>caches.delete(k)));
+    // New art is complete. Remove obsolete artwork copies in this app only.
+    const oldAssets=await caches.open(ASSET_CACHE);
+    await Promise.all(imageFiles.map(file=>oldAssets.delete(urlOf(file))));
+    await Promise.all(keys.filter(k=>k.startsWith(PREFIX+'art-')&&k!==ART_CACHE).map(k=>caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -69,7 +78,7 @@ async function shellResource(request,file){
   }catch(e){return (await cache.match(urlOf(file))) || offlineResponse();}
 }
 async function imageResource(request,file){
-  const cache=await caches.open(ASSET_CACHE);
+  const cache=await caches.open(ART_CACHE);
   // Artwork is swappable under the same name, so prefer the current online file.
   try{
     const res=await fetchTimed(new Request(request,{cache:'no-cache'}));
@@ -127,22 +136,22 @@ self.addEventListener('fetch',event=>{
 });
 
 async function getPackStatus(){
-  const cache=await caches.open(ASSET_CACHE);
+  const cache=await caches.open(ASSET_CACHE),art=await caches.open(ART_CACHE);
   let count=0;
-  for(const f of assetFiles)if(await cache.match(urlOf(f)))count++;
+  for(const f of assetFiles)if(await (imageSet.has(f)?art:cache).match(urlOf(f)))count++;
   return {count,total:assetFiles.length};
 }
 async function downloadPack(notify){
   if(packJob){notify({type:'PACK_BUSY'});await packJob;const s=await getPackStatus();notify({type:'PACK_DONE',...s});return;}
   packJob=(async()=>{
-    const cache=await caches.open(ASSET_CACHE);
+    const cache=await caches.open(ASSET_CACHE),art=await caches.open(ART_CACHE);
     let checked=0,failed=0;
     // Sequential downloads keep bandwidth and memory predictable on older laptops.
     for(const file of assetFiles){
       try{
         const response=await fetchTimed(absoluteRequest(file,{cache:'reload'}),25000);
         if(!response.ok||response.status!==200)throw Error('Missing asset');
-        await cache.put(urlOf(file),response);
+        await (imageSet.has(file)?art:cache).put(urlOf(file),response);
       }catch(e){failed++;}
       checked++;notify({type:'PACK_PROGRESS',checked,total:assetFiles.length,failed});
     }
@@ -158,4 +167,3 @@ self.addEventListener('message',event=>{
   if(data.type==='PACK_STATUS')event.waitUntil(getPackStatus().then(s=>send({type:'PACK_STATUS',...s})).catch(()=>send({type:'PACK_ERROR'})));
   if(data.type==='DOWNLOAD_PACK')event.waitUntil(downloadPack(send).catch(()=>send({type:'PACK_ERROR'})));
 });
- 
